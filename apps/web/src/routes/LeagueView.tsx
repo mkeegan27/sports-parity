@@ -20,7 +20,7 @@ import { useLatest } from '../data/useLatest';
 import { useMedia } from '../data/useMedia';
 import { usePath } from '../data/usePath';
 import { useSeason, useSeasonIndex } from '../data/useSeason';
-import { RingStage } from '../ring/RingStage';
+import { preloadRing, RingStage } from '../ring/RingStage';
 import { PresentationControls, usePresentation } from './Presentation';
 import { darkTheme } from '../theme/tokens';
 import styles from './LeagueView.module.css';
@@ -77,6 +77,8 @@ export function LeagueView() {
   const presentation = usePresentation(momentActive);
   /** Wide screens have a side column; the path lives there instead of in the banner. */
   const wide = useMedia('(min-width: 900px)');
+  // After the first paint, so the page's own text never waits on the renderer.
+  useEffect(preloadRing, []);
 
   const ready = loaded.state === 'ready' ? loaded.value : null;
   const periods = useMemo(() => ready?.analysis.periods ?? [], [ready]);
@@ -411,11 +413,14 @@ export function LeagueView() {
             {!wide && pathView('banner')}
           </>
         ) : (
-          <p className={styles.detail}>
-            {loaded.state === 'error' || index.state === 'error'
-              ? 'Could not load season data.'
-              : 'Loading…'}
-          </p>
+          // The same box the status arrives in, so the page doesn't shift down when it does.
+          <section className={styles.banner} aria-live="polite">
+            <p className={styles.detail}>
+              {loaded.state === 'error' || index.state === 'error'
+                ? 'Could not load season data.'
+                : 'Loading…'}
+            </p>
+          </section>
         )}
       </header>
 

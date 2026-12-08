@@ -182,6 +182,10 @@ export interface RingLayout {
 const MIN_NODE_RADIUS = 9;
 const MAX_NODE_RADIUS = 22;
 const EDGE_MARGIN = 12;
+/** Space kept under the circle for the "Follow the chain" button. */
+export const CIRCLE_BOTTOM_INSET = 64;
+/** Mini-map position and size (screen space, top left). */
+export const MINIMAP = { x: 40, y: 40, r: 19 };
 
 /** The whole ring, fitted into the viewport above `bottomInset` (room for a button). */
 export function ringLayout(

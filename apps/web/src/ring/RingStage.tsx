@@ -1,8 +1,16 @@
 import type { Game, SeasonTeam, Snapshot } from '@sports-parity/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMedia } from '../data/useMedia';
 import type { Theme } from '../theme/tokens';
-import { CIRCLE_BOTTOM_INSET, MINIMAP, RingRenderer, type FrameInfo } from './RingRenderer';
-import { buildRingModel, REEL_CARD_GAP, reelCardWidth, type RingModel } from './scene';
+import type { FrameInfo, RingRenderer } from './RingRenderer';
+import {
+  buildRingModel,
+  CIRCLE_BOTTOM_INSET,
+  MINIMAP,
+  REEL_CARD_GAP,
+  reelCardWidth,
+  type RingModel,
+} from './scene';
 import styles from './RingStage.module.css';
 
 interface Props {
@@ -42,7 +50,22 @@ type View = 'circle' | 'reel';
 
 const NONE: readonly number[] = [];
 
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * The renderer and Pixi with it are most of the app's JavaScript, so they load on their own,
+ * after the page and its text are up. The overlay and controls work without them.
+ */
+let rendererModule: Promise<typeof import('./RingRenderer')> | null = null;
+const loadRenderer = () => (rendererModule ??= import('./RingRenderer'));
+
+/** Start fetching the renderer early, alongside the season data, so the ring isn't waiting on it. */
+export function preloadRing(): void {
+  void loadRenderer().catch(() => {
+    // Retried, and reported, when the stage mounts.
+    rendererModule = null;
+  });
+}
+
+type RingStatus = 'loading' | 'ready' | 'failed';
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 /** Pinch distance ratio that zooms all the way between the circle and the reel. */
 const PINCH_RANGE = Math.log(3);
@@ -143,7 +166,10 @@ export function RingStage({
   const settledFor = useRef<Snapshot | null>(null);
   const [announcement, setAnnouncement] = useState('');
   /** The renderer starts asynchronously; a moment requested before then waits for it. */
-  const [rendererReady, setRendererReady] = useState(false);
+  const [status, setStatus] = useState<RingStatus>('loading');
+  const rendererReady = status === 'ready';
+  // Read live: turning on Reduce Motion rebuilds the renderer without its motion.
+  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
 
   const model = useMemo(() => buildRingModel(snapshot, reference), [snapshot, reference]);
   // The overlay reads from the start of the main chain, wherever the ring is turned.
@@ -207,31 +233,43 @@ export function RingStage({
     }
   }, []);
 
-  // Create the renderer once per theme.
+  // Create the renderer once per theme and motion preference.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const renderer = new RingRenderer(theme, prefersReducedMotion());
+    let renderer: RingRenderer | null = null;
     let cancelled = false;
-    void renderer.init(host).then(() => {
-      if (cancelled) {
-        renderer.destroy();
-        return;
-      }
-      rendererRef.current = renderer;
-      setRendererReady(true);
-      renderer.onFrame = onFrame;
-      const { teams: t, snapshot: s, model: m, selected: sel, marked: mk } = latest.current;
-      renderer.setData({ teams: t, snapshot: s, model: m });
-      renderer.setSelected(sel);
-      renderer.setMarked(mk);
-    });
+    setStatus('loading');
+    loadRenderer()
+      .then(async ({ RingRenderer }) => {
+        if (cancelled) return;
+        renderer = new RingRenderer(theme, reducedMotion);
+        await renderer.init(host);
+        if (cancelled) {
+          renderer.destroy();
+          return;
+        }
+        rendererRef.current = renderer;
+        setStatus('ready');
+        renderer.onFrame = onFrame;
+        const { teams: t, snapshot: s, model: m, selected: sel, marked: mk } = latest.current;
+        renderer.setData({ teams: t, snapshot: s, model: m });
+        renderer.setSelected(sel);
+        renderer.setMarked(mk);
+      })
+      .catch((error: unknown) => {
+        // No WebGL, or the chunk failed to load: the rest of the page still works.
+        console.warn('The ring could not start.', error);
+        rendererModule = null;
+        renderer?.destroy();
+        if (!cancelled) setStatus('failed');
+      });
     return () => {
       cancelled = true;
       rendererRef.current?.destroy();
       rendererRef.current = null;
     };
-  }, [theme, onFrame]);
+  }, [theme, reducedMotion, onFrame]);
 
   useEffect(() => {
     latest.current = { ...latest.current, teams, snapshot, model };
@@ -508,6 +546,7 @@ export function RingStage({
       ref={stageRef}
       className={styles.stage}
       data-view={view}
+      data-ring={status}
       style={{ '--circle-inset': `${CIRCLE_BOTTOM_INSET}px` } as CSSProperties}
     >
       <div
@@ -516,7 +555,13 @@ export function RingStage({
         role="img"
         aria-label={label}
         aria-hidden={view === 'reel'}
-      />
+      >
+        {status === 'failed' && (
+          <p className={styles.failed}>
+            The ring couldn’t be drawn here. Try reloading, or a browser with WebGL turned on.
+          </p>
+        )}
+      </div>
 
       <ol
         ref={overlayRef}
@@ -556,11 +601,21 @@ export function RingStage({
                 className={styles.cardButton}
                 onClick={() => onOpenTeam(i)}
                 onFocus={() => focusSlot(model.slotOfTeam[i]!)}
-                aria-label={`${card.name}, ${card.record}.${e === undefined ? '' : ` Then ${text.edgeText[e]}.`} Show results.`}
               >
+                {/* The visible name and record start the button's name (WCAG 2.5.3, so voice
+                    control users can say what they see); the hidden text finishes the sentence. */}
                 <span className={styles.cardTop}>
-                  <span className={styles.name}>{card.name}</span>
-                  <span className={styles.record}>{card.record}</span>
+                  <span className={styles.name}>
+                    {card.name}
+                    <span className={styles.visuallyHidden}>,</span>
+                  </span>
+                  <span className={styles.record}>
+                    {card.record}
+                    <span className={styles.visuallyHidden}>.</span>
+                  </span>
+                </span>
+                <span className={styles.visuallyHidden}>
+                  {e === undefined ? '' : `Then ${text.edgeText[e]}. `}Show results.
                 </span>
                 <span className={styles.clumps} aria-hidden="true">
                   <Clump letter="W" teams={card.wins} />

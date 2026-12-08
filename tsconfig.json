@@ -4,6 +4,7 @@
     { "path": "packages/core" },
     { "path": "packages/adapters" },
     { "path": "apps/web" },
+    { "path": "apps/web/e2e" },
     { "path": "apps/ingest" },
     { "path": "scripts" }
   ]

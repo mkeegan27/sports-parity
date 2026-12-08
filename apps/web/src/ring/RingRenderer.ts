@@ -5,7 +5,9 @@ import { hexToNumber, readableTextOn, type Theme } from '../theme/tokens';
 import { ClosingMoment, type MomentFrame } from './moment';
 import {
   blendLayout,
+  CIRCLE_BOTTOM_INSET,
   MARKER_MOTION,
+  MINIMAP,
   ReelCamera,
   RingBodies,
   reelLayout,
@@ -73,15 +75,11 @@ export interface FrameInfo {
 const BLOOM = { scale: 1.1, brightness: 1 };
 
 const TAU = Math.PI * 2;
-/** Space kept under the circle for the "Follow the chain" button. */
-export const CIRCLE_BOTTOM_INSET = 64;
 /** Labels are rasterized at this node radius and scaled, so zooming never re-renders text. */
 const LABEL_BASE_RADIUS = 26;
 /** Where wins leave and losses arrive on a node, in radians either side of facing inward. */
 const PORT_ANGLE = 0.75;
 const CHORD_SAMPLES = 14;
-/** Mini-map position and size (screen space, top left). */
-export const MINIMAP = { x: 40, y: 40, r: 19 };
 
 const wrapPi = (a: number) => a - Math.round(a / TAU) * TAU;
 

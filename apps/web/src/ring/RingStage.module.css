@@ -297,3 +297,14 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.failed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
