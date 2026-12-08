@@ -35,3 +35,7 @@ data/cache/
 
 # Generated league data (rebuilt by `pnpm data:nfl`)
 apps/web/public/data/
+
+# Playwright
+test-results/
+playwright-report/
