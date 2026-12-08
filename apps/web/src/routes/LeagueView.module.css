@@ -49,6 +49,27 @@
   transform: skewX(-14deg);
 }
 
+/* The one-line pitch, with a quiet link home. */
+.tagline {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.byline {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.byline:hover {
+  color: var(--color-text);
+  text-decoration-color: currentColor;
+}
+
 /* League and season as one score bug: "NFL ⌄ | 2026 ⌄". */
 .bug {
   display: flex;
@@ -332,6 +353,19 @@
 
 /* Narrow phones: tighter pickers so the bug fits beside the wordmark. */
 @media (max-width: 419px) {
+  .titleRow {
+    gap: 8px;
+  }
+
+  .title {
+    gap: 8px;
+    font-size: 19px;
+  }
+
+  .titleMark {
+    width: 6px;
+  }
+
   .leaguePicker select,
   .seasonPicker select {
     padding: 0 26px 0 9px;

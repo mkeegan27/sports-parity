@@ -165,7 +165,8 @@
   display: flex;
   justify-content: center;
   gap: 8px;
-  padding: 0 12px;
+  /* The header's side padding, so the row lines up with the banner above. */
+  padding: 0 16px;
   pointer-events: none;
 }
 
@@ -307,4 +308,18 @@
   padding: 2rem;
   text-align: center;
   color: var(--color-text-muted);
+}
+
+/* Narrow phones: both actions fit inside the header's padding. */
+@media (max-width: 419px) {
+  .follow,
+  .replay {
+    padding: 0 12px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+
+  .follow {
+    padding-right: 20px;
+  }
 }

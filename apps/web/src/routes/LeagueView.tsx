@@ -26,6 +26,9 @@ import { darkTheme } from '../theme/tokens';
 import styles from './LeagueView.module.css';
 
 const LEAGUES: Record<string, LeagueConfig> = { nfl: NFL, pll: PLL };
+/** The one-line pitch under the wordmark; the page's meta description says the same. */
+const TAGLINE =
+  'Finds a chain of wins linking every team in a league, updated live from real scores.';
 /** Playback holds each week this long after its teams settle, so the ring reads for a beat. */
 const PLAY_HOLD_MS = 1000;
 /** How long the replay holds the week before the close before stepping in. */
@@ -377,6 +380,12 @@ export function LeagueView() {
             </div>
           )}
         </div>
+        <p className={styles.tagline}>
+          {TAGLINE}{' '}
+          <a className={styles.byline} href="https://mikekeegan.com">
+            by Mike Keegan
+          </a>
+        </p>
         {status ? (
           <>
             <section className={styles.banner} data-tone={status.tone} aria-live="polite">
