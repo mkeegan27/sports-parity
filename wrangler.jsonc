@@ -6,6 +6,9 @@
   "name": "sports-parity",
   "main": "apps/ingest/src/index.ts",
   "compatibility_date": "2026-11-01",
+  // Served at its own subdomain of the portfolio site. Deploying creates the Custom Domain and its
+  // DNS record; the workers.dev address stays on for previews.
+  "routes": [{ "pattern": "parity.mikekeegan.com", "custom_domain": true }],
   "assets": {
     "directory": "apps/web/dist",
     "binding": "ASSETS",
