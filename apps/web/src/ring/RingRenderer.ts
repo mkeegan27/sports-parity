@@ -1,6 +1,9 @@
 import type { SeasonTeam, Snapshot } from '@sports-parity/core';
 import { AdvancedBloomFilter } from 'pixi-filters';
 import { Application, Container, Graphics, Text } from 'pixi.js';
+// Pixi compiles shader and uniform code with new Function() unless this is loaded. It swaps in
+// prebuilt versions, so the CSP in public/_headers can leave out 'unsafe-eval'.
+import 'pixi.js/unsafe-eval';
 import { hexToNumber, readableTextOn, type Theme } from '../theme/tokens';
 import { ClosingMoment, type MomentFrame } from './moment';
 import {
