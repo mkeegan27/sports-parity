@@ -3,6 +3,7 @@
  * this code, so the current season can carry live results. A cron every five minutes runs the
  * ingest, which checks ESPN only when a game is on or a periodic sweep is due.
  */
+import '@sports-parity/core/english-errors';
 import type { Env, WaitUntil } from './env';
 import { runIngest } from './ingest';
 import { LIVE_LEAGUES } from './leagues';

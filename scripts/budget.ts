@@ -15,12 +15,12 @@ const KB = 1024;
 /** Limits in gzipped bytes. */
 export const BUDGET = {
   /** Everything the first page load waits for: the entry script, its preloads and the CSS. */
-  initialJs: 135 * KB,
+  initialJs: 120 * KB,
   initialCss: 8 * KB,
   /** The ring renderer and Pixi, loaded after the page is up. */
   lazyJs: 175 * KB,
   /** The path-search worker. */
-  workerJs: 35 * KB,
+  workerJs: 15 * KB,
 };
 
 const dist = join(import.meta.dirname, '../apps/web/dist');
