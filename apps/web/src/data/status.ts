@@ -1,4 +1,4 @@
-import type { SeasonAnalysis, SeasonTeam, Snapshot } from '@sports-parity/core';
+import type { GamesAway, SeasonAnalysis, SeasonTeam, Snapshot } from '@sports-parity/core';
 
 export interface StatusText {
   headline: string;
@@ -12,11 +12,23 @@ const listNames = (names: string[]) => {
   return `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`;
 };
 
-/** Plain-language status for the banner (and the ring's text alternative). */
+/** The countdown as a headline, or null when there's no number to give yet. */
+function countdown(away: GamesAway | undefined): string | null {
+  if (away === 'impossible') return 'No circle this season';
+  if (typeof away !== 'number' || away === 0) return null;
+  return away === 1 ? '1 game away' : `${away} games away`;
+}
+
+/**
+ * Plain-language status for the banner (and the ring's text alternative). The headline is how
+ * many results the earliest possible close still needs, because the longest chain stalls: it can
+ * cover every team for weeks before the circle closes. Until `away` is known, it says less.
+ */
 export function describeStatus(
   snapshot: Snapshot,
   teams: readonly SeasonTeam[],
   closedAt: SeasonAnalysis['closedAt'],
+  away?: GamesAway,
 ): StatusText {
   const n = teams.length;
   if (snapshot.status === 'circle') {
@@ -26,6 +38,7 @@ export function describeStatus(
       tone: 'complete',
     };
   }
+  const count = countdown(away);
   const played = (i: number) => {
     const r = snapshot.graph.records[i]!;
     return r.wins + r.losses + r.ties > 0;
@@ -39,20 +52,20 @@ export function describeStatus(
     if (unbeaten.length) parts.push(`the ${listNames(unbeaten)} are still unbeaten`);
     const said = parts.join(', and ');
     return {
-      headline: 'No circle yet',
+      headline: count ?? 'No circle yet',
       detail: `${said[0]!.toUpperCase()}${said.slice(1)}.`,
       tone: 'blocked',
     };
   }
   if (snapshot.status === 'chain') {
     return {
-      headline: 'Almost there',
+      headline: count ?? 'Almost there',
       detail: `All ${n} teams in one chain, not yet a loop.`,
       tone: 'progress',
     };
   }
   return {
-    headline: 'No circle yet',
+    headline: count ?? 'No circle yet',
     detail: `Longest chain: ${snapshot.order.length} of ${n} teams.`,
     tone: 'progress',
   };

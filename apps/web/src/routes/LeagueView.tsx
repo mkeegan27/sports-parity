@@ -310,7 +310,7 @@ export function LeagueView() {
         tone: 'progress' as const,
       }
     : ready && snapshot
-      ? describeStatus(snapshot, ready.data.teams, ready.analysis.closedAt)
+      ? describeStatus(snapshot, ready.data.teams, ready.analysis.closedAt, gamesAway[shown])
       : null;
   const openIndex =
     ready && openTeam ? ready.data.teams.findIndex((t) => t.franchiseId === openTeam) : -1;

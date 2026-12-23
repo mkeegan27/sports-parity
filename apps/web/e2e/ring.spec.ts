@@ -59,3 +59,11 @@ test('a team card opens its results, and Esc closes them', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
 });
+
+test('the headline counts down the games away, week by week', async ({ page }) => {
+  await openRing(page, `${SEASON}/week-4`);
+  const status = page.locator('section[data-tone]');
+  await expect(status).toContainText('8 games away');
+  await page.keyboard.press('ArrowRight');
+  await expect(status).toContainText('3 games away');
+});
