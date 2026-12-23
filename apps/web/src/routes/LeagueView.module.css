@@ -291,6 +291,13 @@
   min-height: 320px;
 }
 
+/* Short phones: a smaller ring, so its buttons stay above the week strip. */
+@media (max-width: 599px) {
+  .ring {
+    min-height: 270px;
+  }
+}
+
 /* On phones the reel is the list; the side column (path panel and text list) returns beside
    the ring on wide screens. */
 .side {

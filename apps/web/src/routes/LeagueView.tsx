@@ -274,6 +274,7 @@ export function LeagueView() {
 
   if (!league) return <Navigate to="/nfl" replace />;
 
+  const provePath = `/${league.id}/${season}/prove${search}`;
   const pathView = (variant: 'banner' | 'panel') =>
     shownPath && ready ? (
       <PathBanner
@@ -385,9 +386,20 @@ export function LeagueView() {
           <>
             <section className={styles.banner} data-tone={status.tone} aria-live="polite">
               <p className={styles.headline}>{status.headline}</p>
-              <p className={styles.detail}>{status.detail}</p>
-              {snapshot && (
-                <Link className={styles.prove} to={`/${league.id}/${season}/prove${search}`}>
+              <p className={styles.detail}>
+                <span>
+                  {status.detail}
+                  {snapshot?.status === 'circle' && (
+                    <span className={styles.proveHint}>
+                      {' '}
+                      So any team can prove it’s better than any other.
+                    </span>
+                  )}
+                </span>
+              </p>
+              {/* Once the circle is complete, the ring's main button leads there instead. */}
+              {snapshot && snapshot.status !== 'circle' && (
+                <Link className={styles.prove} to={provePath}>
                   Prove it
                   <span className={styles.proveHint}>: one team is better than another</span>
                 </Link>
@@ -456,6 +468,7 @@ export function LeagueView() {
               marked={marked}
               onOpenTeam={(i) => setOpenTeam(ready.data.teams[i]?.franchiseId ?? null)}
               closing={preview ? null : closing}
+              provePath={!preview && snapshot.status === 'circle' ? provePath : null}
               celebrate={celebrate}
               closedAgo={replaying?.stepped ? replaying.ago : null}
               bare={presentation.on}
