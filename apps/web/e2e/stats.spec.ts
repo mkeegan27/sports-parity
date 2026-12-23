@@ -1,0 +1,53 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, openRing, test } from './fixtures';
+
+test('the season page leads to the lifetime stats, and a ring leads to its season', async ({
+  page,
+}) => {
+  await openRing(page);
+  await page.getByRole('link', { name: /^(Lifetime stats|Stats)$/ }).click();
+  await expect(page).toHaveURL(/\/nfl\/stats$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    /closed in \d+ of \d+ NFL seasons, usually around week \d+/,
+  );
+  await page.getByRole('link', { name: /^’25 season: closed Week 8, when the Jets beat/ }).click();
+  await expect(page).toHaveURL(/\/nfl\/2025\/week-8$/);
+});
+
+test('a season that never closed says who held it open', async ({ page }) => {
+  await page.goto('/nfl/stats');
+  const row = page.getByRole('row').filter({ hasText: '2007' });
+  await expect(row).toContainText('Never');
+  await expect(row).toContainText('Patriots');
+});
+
+test('each league has its own stats', async ({ page }) => {
+  await page.goto('/nfl/stats');
+  await page.getByRole('link', { name: 'PLL' }).click();
+  await expect(page).toHaveURL(/\/pll\/stats$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('PLL seasons');
+});
+
+test('the page says so when the stats can’t be loaded', async ({ page, consoleErrors }) => {
+  await page.route('**/history.json', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/nfl/stats');
+  await expect(page.getByText('Could not load the lifetime stats.')).toBeVisible();
+  consoleErrors.length = 0; // The failed request itself is logged.
+});
+
+test('the lifetime stats fit the screen and have no axe violations', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/nfl/stats');
+  await expect(page.getByRole('table', { name: 'Every season' })).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+  test.skip(browserName !== 'chromium', 'axe runs in Chromium only');
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+});

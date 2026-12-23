@@ -17,8 +17,8 @@ export const BUDGET = {
   /** Everything the first page load waits for: the entry script, its preloads and the CSS. */
   initialJs: 120 * KB,
   initialCss: 8 * KB,
-  /** The ring renderer and Pixi, loaded after the page is up. */
-  lazyJs: 175 * KB,
+  /** The ring renderer and Pixi, loaded after the page is up, plus each other page's own code. */
+  lazyJs: 180 * KB,
   /** The path-search worker. */
   workerJs: 15 * KB,
 };

@@ -2,8 +2,9 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { LeagueView } from './routes/LeagueView';
 
-// Its own chunk, so the season page's first load doesn't carry it.
+// Their own chunks, so the season page's first load doesn't carry them.
 const ProveView = lazy(() => import('./routes/ProveView'));
+const StatsView = lazy(() => import('./routes/StatsView'));
 
 export function App() {
   return (
@@ -15,6 +16,14 @@ export function App() {
           element={
             <Suspense fallback={null}>
               <ProveView />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/:league/stats"
+          element={
+            <Suspense fallback={null}>
+              <StatsView />
             </Suspense>
           }
         />

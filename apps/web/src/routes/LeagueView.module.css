@@ -240,6 +240,31 @@
   }
 }
 
+.statsShort {
+  display: none;
+}
+
+/* Phones: beside the headline, where there's room, so the ring keeps its height. */
+@media (max-width: 599px) {
+  .headline {
+    order: -2;
+  }
+
+  .stats {
+    order: -1;
+    min-height: 0;
+    margin-left: auto;
+  }
+
+  .statsLong {
+    display: none;
+  }
+
+  .statsShort {
+    display: inline;
+  }
+}
+
 .fresh {
   padding: 8px 14px;
   border-left: 1px solid var(--color-border);

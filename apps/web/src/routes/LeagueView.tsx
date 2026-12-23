@@ -12,6 +12,7 @@ import { PathBanner } from '../components/PathBanner';
 import { Scrubber } from '../components/Scrubber';
 import { TeamSheet } from '../components/TeamSheet';
 import { countedGameTypes, LEAGUES } from '../data/leagues';
+import { periodSlug } from '../data/periodSlug';
 import { describeStatus } from '../data/status';
 import { closedAtEstimate, hasSeen, markSeen, withinReplayWindow } from '../data/replay';
 import { useGamesAway } from '../data/useGamesAway';
@@ -31,13 +32,6 @@ const TAGLINE =
 const PLAY_HOLD_MS = 1000;
 /** How long the replay holds the week before the close before stepping in. */
 const REPLAY_STEP_MS = 1200;
-
-/** "Week 9" <-> "week-9": URL segments are slugs of the league's own period labels. */
-export const periodSlug = (label: string) =>
-  label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 
 const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
@@ -391,6 +385,10 @@ export function LeagueView() {
                   <span className={styles.proveHint}>: one team is better than another</span>
                 </Link>
               )}
+              <Link className={`${styles.prove} ${styles.stats}`} to={`/${league.id}/stats`}>
+                <span className={styles.statsLong}>Lifetime stats</span>
+                <span className={styles.statsShort}>Stats</span>
+              </Link>
               {liveSeason && <LiveLine latest={latest} className={styles.fresh} />}
             </section>
             {league.optionalGameTypes && (

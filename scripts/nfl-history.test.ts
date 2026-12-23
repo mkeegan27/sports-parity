@@ -12,6 +12,7 @@ import {
   isValidCircle,
   NFL,
   parseSeasonData,
+  seasonHistory,
 } from '@sports-parity/core';
 import { describe, expect, it } from 'vitest';
 
@@ -132,6 +133,13 @@ describe.skipIf(!existsSync(join(dataDir, '1999.json')))(
       const p = periods.find((x) => x.periodIndex === closedAt?.periodIndex)!;
       const games = new Map(load(Number(season)).games.map((g) => [g.id, g]));
       expect(closingGame(p.graph, p.order, games)?.gameId).toBe(gameId);
+    });
+
+    it('a second circle formed only in 2018 and 2023', () => {
+      const twice = Object.keys(CLOSED_WEEK).filter(
+        (season) => seasonHistory(load(Number(season)), NFL.defaultGameTypes)?.again,
+      );
+      expect(twice).toEqual(['2018', '2023']);
     });
 
     it('every season without an unbeaten or winless team formed a circle', () => {
