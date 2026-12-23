@@ -65,6 +65,9 @@ export function preloadRing(): void {
   });
 }
 
+/** Rebuild a lost drawing this many times a minute at most, then say it failed. */
+const MAX_REBUILDS = 3;
+
 type RingStatus = 'loading' | 'ready' | 'failed';
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 /** Pinch distance ratio that zooms all the way between the circle and the reel. */
@@ -168,6 +171,9 @@ export function RingStage({
   /** The renderer starts asynchronously; a moment requested before then waits for it. */
   const [status, setStatus] = useState<RingStatus>('loading');
   const rendererReady = status === 'ready';
+  /** Bumped to build the renderer again, after a lost context or a failure. */
+  const [attempt, setAttempt] = useState(0);
+  const rebuilds = useRef<number[]>([]);
   // Read live: turning on Reduce Motion rebuilds the renderer without its motion.
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
 
@@ -233,12 +239,26 @@ export function RingStage({
     }
   }, []);
 
-  // Create the renderer once per theme and motion preference.
+  // Create the renderer once per theme and motion preference, and again if its context is lost.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     let renderer: RingRenderer | null = null;
     let cancelled = false;
+    const rebuildWhenVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', rebuildWhenVisible);
+      setAttempt((n) => n + 1);
+    };
+    // Phones take the context from background tabs, so wait until the page is back in view.
+    const onContextLost = () => {
+      const now = Date.now();
+      rebuilds.current = [...rebuilds.current.filter((t) => now - t < 60_000), now];
+      setStatus(rebuilds.current.length > MAX_REBUILDS ? 'failed' : 'loading');
+      if (rebuilds.current.length > MAX_REBUILDS) return;
+      document.addEventListener('visibilitychange', rebuildWhenVisible);
+      rebuildWhenVisible();
+    };
     setStatus('loading');
     loadRenderer()
       .then(async ({ RingRenderer }) => {
@@ -252,6 +272,7 @@ export function RingStage({
         rendererRef.current = renderer;
         setStatus('ready');
         renderer.onFrame = onFrame;
+        renderer.onContextLost = onContextLost;
         const { teams: t, snapshot: s, model: m, selected: sel, marked: mk } = latest.current;
         renderer.setData({ teams: t, snapshot: s, model: m });
         renderer.setSelected(sel);
@@ -266,10 +287,11 @@ export function RingStage({
       });
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', rebuildWhenVisible);
       rendererRef.current?.destroy();
       rendererRef.current = null;
     };
-  }, [theme, reducedMotion, onFrame]);
+  }, [theme, reducedMotion, onFrame, attempt]);
 
   useEffect(() => {
     latest.current = { ...latest.current, teams, snapshot, model };
@@ -555,13 +577,15 @@ export function RingStage({
         role="img"
         aria-label={label}
         aria-hidden={view === 'reel'}
-      >
-        {status === 'failed' && (
-          <p className={styles.failed}>
-            The ring couldn’t be drawn here. Try reloading, or a browser with WebGL turned on.
-          </p>
-        )}
-      </div>
+      />
+      {status === 'failed' && (
+        <div className={styles.failed}>
+          <p>The ring couldn’t be drawn here. It needs a browser with WebGL turned on.</p>
+          <button type="button" className={styles.retry} onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      )}
 
       <ol
         ref={overlayRef}
@@ -660,7 +684,7 @@ export function RingStage({
         {announcement}
       </p>
 
-      {bare || momentActive ? null : view === 'circle' ? (
+      {bare || momentActive || status === 'failed' ? null : view === 'circle' ? (
         <div className={styles.circleControls}>
           {closing && (
             <button type="button" className={styles.replay} onClick={playMoment}>

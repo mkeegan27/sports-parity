@@ -96,6 +96,8 @@ export class RingRenderer {
   readonly camera: ReelCamera;
   /** Called after every frame with screen positions for the overlay. */
   onFrame: ((frame: FrameInfo) => void) | null = null;
+  /** The browser took the graphics context away; the drawing is blank from here on. */
+  onContextLost: (() => void) | null = null;
 
   private readonly world = new Container();
   private readonly chords = new Graphics();
@@ -176,6 +178,7 @@ export class RingRenderer {
     });
     this.app.canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(this.app.canvas);
+    this.app.canvas.addEventListener('webglcontextlost', () => this.onContextLost?.());
 
     this.glow.addChild(this.rim, this.flow, this.flash);
     this.world.addChild(this.chords, this.glow, this.nodeLayer);
@@ -206,6 +209,7 @@ export class RingRenderer {
   }
 
   destroy(): void {
+    this.onContextLost = null; // Pixi drops the context itself on the way out.
     this.resizeObserver?.disconnect();
     if (this.ready) this.app.destroy(true, { children: true });
     this.ready = false;
