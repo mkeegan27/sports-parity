@@ -72,6 +72,8 @@ pnpm exec wrangler dev --test-scheduled   # then GET /cdn-cgi/handler/scheduled 
 
 NFL schedules, results and team colors come from [nflverse](https://github.com/nflverse) (CC BY 4.0). Generated data files are not committed; run `pnpm data` to build them. The PLL's 2019 to 2021 results are [curated by hand](data/pll/README.md); later PLL seasons come from ESPN.
 
+Each fetch also writes the league's `history.json`, the file behind its lifetime stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
+
 Current-season results come from ESPN's public scoreboard. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that nflverse records, validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
 
 ## License

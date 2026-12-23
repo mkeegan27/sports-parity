@@ -4,8 +4,9 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { loadChunk } from './data/loadChunk';
 import { LeagueView } from './routes/LeagueView';
 
-// Its own chunk, so the season page's first load doesn't carry it.
+// Their own chunks, so the season page's first load doesn't carry them.
 const ProveView = lazy(() => loadChunk(() => import('./routes/ProveView')));
+const StatsView = lazy(() => loadChunk(() => import('./routes/StatsView')));
 
 export function App() {
   return (
@@ -18,6 +19,14 @@ export function App() {
             element={
               <Suspense fallback={null}>
                 <ProveView />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/:league/stats"
+            element={
+              <Suspense fallback={null}>
+                <StatsView />
               </Suspense>
             }
           />

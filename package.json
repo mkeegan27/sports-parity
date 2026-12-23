@@ -21,6 +21,7 @@
     "prepare": "simple-git-hooks",
     "data:nfl": "tsx scripts/fetch-nfl.ts",
     "data:pll": "tsx scripts/fetch-pll.ts",
+    "data:coin-flips": "tsx scripts/simulate-coin-flips.ts",
     "data": "pnpm data:nfl --from 1999 && pnpm data:pll"
   },
   "simple-git-hooks": {

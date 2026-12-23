@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import '@sports-parity/core/english-errors';
 import { NflverseAdapter, defaultFetchText, type FetchText } from '@sports-parity/adapters';
-import { parseSeasonData, SCHEMA_VERSION, type SeasonData } from '@sports-parity/core';
+import { NFL, parseSeasonData, SCHEMA_VERSION, type SeasonData } from '@sports-parity/core';
+import { writeHistory } from './history';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({
@@ -77,3 +78,8 @@ await writeFile(
   }),
 );
 console.log(`wrote ${index.length} seasons to ${values.out}`);
+await writeHistory(
+  NFL,
+  values.out,
+  index.map((s) => s.season),
+);

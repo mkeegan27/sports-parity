@@ -1,0 +1,158 @@
+.figure {
+  margin: 0;
+}
+
+.weeks,
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Phones: weeks run down the page, and rings line up to the right of each. */
+.week {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  min-height: 52px;
+  border-top: 1px solid var(--color-border);
+}
+
+.week[data-empty] {
+  min-height: 28px;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.unit::first-letter {
+  text-transform: uppercase;
+}
+
+.unit {
+  display: inline-block;
+  margin-right: 0.25em;
+}
+
+.week[data-typical] .label {
+  color: var(--color-text);
+}
+
+.typical {
+  display: block;
+  color: var(--color-accent);
+}
+
+.stack {
+  display: flex;
+  gap: 4px;
+}
+
+.season {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+}
+
+.season svg {
+  position: absolute;
+  inset: 0;
+}
+
+.season > span {
+  position: relative;
+}
+
+.season circle {
+  fill: transparent;
+  stroke: var(--color-accent);
+  stroke-width: 4;
+}
+
+.season:hover circle {
+  fill: var(--color-surface-raised);
+}
+
+/* Never closed: the ring stops short of itself. */
+.week[data-never] circle {
+  stroke: var(--color-loss);
+  stroke-dasharray: 82 18;
+  stroke-dashoffset: -9;
+}
+
+.caption {
+  min-height: 3em;
+  margin-top: 16px;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.caption strong {
+  color: var(--color-text);
+}
+
+/* Wide screens: weeks run across, and rings pile up from the axis. */
+@media (min-width: 900px) {
+  .weeks {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .week,
+  .week[data-empty] {
+    flex: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 0;
+    border-top: 0;
+  }
+
+  .label {
+    width: 100%;
+    /* One height for all, so the rings share a baseline. */
+    height: 80px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+    font-size: 17px;
+  }
+
+  .unit {
+    display: block;
+    margin: 0;
+    font-weight: 500;
+    font-size: 14px;
+  }
+
+  .typical {
+    font-size: 15px;
+  }
+
+  .week[data-never] .label {
+    padding-top: 27px;
+  }
+
+  .stack {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (forced-colors: active) {
+  .season circle {
+    stroke: LinkText;
+  }
+}

@@ -19,7 +19,8 @@ import {
   parsePllEarlyCsv,
   pllSeasonUrl,
 } from '@sports-parity/adapters';
-import { parseSeasonData, SCHEMA_VERSION } from '@sports-parity/core';
+import { PLL, parseSeasonData, SCHEMA_VERSION } from '@sports-parity/core';
+import { writeHistory } from './history';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({
@@ -87,3 +88,8 @@ await writeFile(
   }),
 );
 console.log(`wrote ${index.length} seasons to ${values.out}`);
+await writeHistory(
+  PLL,
+  values.out,
+  index.map((s) => s.season),
+);

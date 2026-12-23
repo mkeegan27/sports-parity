@@ -18,7 +18,7 @@ const final = (id: string, date: string, home: string, away: string, hs = 10, as
 const TEAMS = ['ARC', 'ATL', 'CAN', 'CHA', 'CHR', 'RED', 'WAT', 'WHP'];
 
 /** A small season: a Championship Series, five regular weekends, an All-Star game, playoffs. */
-function season() {
+function season(extra: ReturnType<typeof espnEvent>[] = []) {
   const events = [];
   let id = 1;
   // Championship Series in February (franchise teams).
@@ -50,7 +50,7 @@ function season() {
   events.push(final(String(id++), '2023-09-10T20:00Z', 'ARC', 'CAN'));
   events.push(final(String(id++), '2023-09-10T23:00Z', 'CHR', 'WAT'));
   events.push(final(String(id), '2023-09-24T20:00Z', 'ARC', 'CHR'));
-  return buildPllSeason({ events }, 2023, '2023-11-01T00:00:00Z');
+  return buildPllSeason({ events: [...events, ...extra] }, 2023, '2023-11-01T00:00:00Z');
 }
 
 describe('buildPllSeason', () => {
@@ -91,6 +91,15 @@ describe('buildPllSeason', () => {
 
   it('treats a game left "scheduled" long after its date as not played', () => {
     expect(s.games.find((g) => g.period.label === 'Jul 15')?.status).toBe('cancelled');
+  });
+
+  it('ignores an event held after the season, even one a club plays in', () => {
+    const december = [];
+    for (let i = 0; i < 6; i++) {
+      december.push(final(`d${i}a`, `2023-12-0${i + 1}T22:00Z`, 'USA', 'CAN'));
+      december.push(final(`d${i}b`, `2023-12-0${i + 1}T23:00Z`, 'USA', 'HAU'));
+    }
+    expect(season(december)).toEqual(s);
   });
 
   it('leaves the playoffs unmarked until the season has its single-game final', () => {
