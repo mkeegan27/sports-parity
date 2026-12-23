@@ -9,7 +9,7 @@ import {
   closedShare,
   coinFlipMedian,
   holdoutsText,
-  lifetimeStats,
+  allTimeStats,
   listText,
   stepName,
   stepText,
@@ -20,7 +20,7 @@ import { periodSlug } from '../data/periodSlug';
 import { useHistory } from '../data/useHistory';
 import styles from './StatsView.module.css';
 
-/** Lifetime stats: how often a league's circle closes, how long it takes, and what holds it up. */
+/** All-time stats: how often a league's circle closes, how long it takes, and what holds it up. */
 export default function StatsView() {
   const league = LEAGUES[useParams().league ?? ''];
   if (!league) return <Navigate to="/nfl" replace />;
@@ -32,7 +32,7 @@ function LeagueStats({ league }: { league: LeagueConfig }) {
   const name = league.id.toUpperCase();
   useEffect(() => {
     const before = document.title;
-    document.title = `${name} lifetime stats | Circle of Parity`;
+    document.title = `${name} all-time stats | Circle of Parity`;
     return () => {
       document.title = before;
     };
@@ -76,7 +76,7 @@ function LeagueStats({ league }: { league: LeagueConfig }) {
 
 function Stats({ league, history }: { league: LeagueConfig; history: LeagueHistory }) {
   const { seasons, coinFlips } = history;
-  const stats = useMemo(() => lifetimeStats(seasons), [seasons]);
+  const stats = useMemo(() => allTimeStats(seasons), [seasons]);
   const { closed, never, settled, typical, earliest, latest, waited, twice, usualHoldouts } = stats;
   const unit = stepName(league.id);
   const step = (n: number) => stepText(league.id, n);

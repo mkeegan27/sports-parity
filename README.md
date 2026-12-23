@@ -78,7 +78,7 @@ NHL schedules and results come from SportsDataverse as well, which gets them fro
 
 MLB results come from [Retrosheet](https://www.retrosheet.org/), through the [Chadwick Bureau](https://github.com/chadwickbureau/retrosheet)'s copy. A season is added once it's over. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
-Each fetch also writes the league's `history.json`, the file behind its lifetime stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
+Each fetch also writes the league's `history.json`, the file behind its all-time stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
 
 Current-season results come from ESPN's public scoreboard, except for MLB and the WLL. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that the season file records (by day and teams for the NHL), validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
 

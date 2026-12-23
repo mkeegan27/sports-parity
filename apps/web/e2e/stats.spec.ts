@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, openRing, test } from './fixtures';
 
-test('the season page leads to the lifetime stats, and a ring leads to its season', async ({
+test('the season page leads to the all-time stats, and a ring leads to its season', async ({
   page,
 }) => {
   await openRing(page);
-  await page.getByRole('link', { name: /^(Lifetime stats|Stats)$/ }).click();
+  await page.getByRole('link', { name: /^(All-time stats|Stats)$/ }).click();
   await expect(page).toHaveURL(/\/nfl\/stats$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     /closed in \d+ of \d+ NFL seasons, usually around week \d+/,
@@ -71,7 +71,7 @@ test('stats that fail to load can be retried', async ({ page, consoleErrors }) =
 });
 
 for (const league of ['nfl', 'nba', 'mlb', 'wll']) {
-  test(`the ${league} lifetime stats fit the screen and have no axe violations`, async ({
+  test(`the ${league} all-time stats fit the screen and have no axe violations`, async ({
     page,
     browserName,
   }) => {

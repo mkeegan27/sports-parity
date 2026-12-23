@@ -1,7 +1,7 @@
 import type { SeasonHistory } from '@sports-parity/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { apartText, holdoutsText, stepName, type LifetimeStats } from '../data/history';
+import { apartText, holdoutsText, stepName, type AllTimeStats } from '../data/history';
 import { periodSlug } from '../data/periodSlug';
 import styles from './ClosingWeeks.module.css';
 
@@ -10,7 +10,7 @@ const TALL = 7;
 
 interface Props {
   leagueId: string;
-  stats: LifetimeStats;
+  stats: AllTimeStats;
 }
 
 const short = (s: SeasonHistory) => `’${s.season.slice(-2)}`;
