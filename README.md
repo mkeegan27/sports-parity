@@ -36,7 +36,7 @@ flowchart LR
 
 **Drawing it.** Pixi.js draws the ring and loads after the page's text. The same teams and wins are in the HTML, so keyboards and screen readers get them too.
 
-**Checking it.** The algorithms are tested against real NFL seasons, with property-based tests alongside. Playwright runs the production build in Chromium, Firefox and WebKit with accessibility checks, and CI fails if the JavaScript or CSS outgrows its size budget.
+**Checking it.** The algorithms are tested against real NFL seasons, with property-based tests alongside. Playwright runs the production build in Chromium, Firefox and WebKit with accessibility checks, and CI fails if the JavaScript or CSS outgrows its size budget. Every hour, a [site check](.github/workflows/site-check.yml) confirms the live site is up and its scores are current.
 
 ## Repository layout
 
@@ -46,7 +46,7 @@ flowchart LR
 | `packages/adapters` | Data-source adapters that emit normalized games, plus a reconciler.                            |
 | `apps/web`          | The site: React UI, WebGL ring renderer and an accessible overlay.                             |
 | `apps/ingest`       | The site's Cloudflare Worker: serves live season data and runs the score ingest on a cron.     |
-| `scripts`           | Season data downloads and the size budget check.                                               |
+| `scripts`           | Season data downloads, the size budget and the live-site check.                                |
 
 ## Development
 

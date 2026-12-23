@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "pnpm --filter @sports-parity/web test:e2e",
     "budget": "tsx scripts/budget.ts",
+    "check:site": "tsx scripts/check-site.ts",
     "secrets:check": "secretlint \"**/*\"",
     "prepare": "simple-git-hooks",
     "data:nfl": "tsx scripts/fetch-nfl.ts",
