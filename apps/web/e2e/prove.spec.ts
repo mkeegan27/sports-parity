@@ -7,7 +7,10 @@ const proof = (page: import('@playwright/test').Page) =>
 
 test('the season page leads to a proof, and back', async ({ page }) => {
   await openRing(page);
-  await page.getByRole('link', { name: /Prove it/ }).click();
+  await page
+    .getByRole('navigation', { name: 'More' })
+    .getByRole('link', { name: 'Prove it' })
+    .click();
   await expect(page).toHaveURL(/\/nfl\/2025\/prove$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('are better than the');
   await expect(proof(page).first()).toContainText(/beat .* \d+–\d+/);

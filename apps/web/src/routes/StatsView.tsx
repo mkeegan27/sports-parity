@@ -2,21 +2,25 @@ import type { LeagueConfig, LeagueHistory } from '@sports-parity/core';
 import { useEffect, useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { ClosedByChart } from '../components/ClosedByChart';
+import { Closers } from '../components/Closers';
 import { ClosingWeeks } from '../components/ClosingWeeks';
 import { LoadError } from '../components/LoadError';
 import {
   apartText,
   closedShare,
+  closers,
   coinFlipMedian,
   holdoutsText,
   allTimeStats,
   listText,
+  longestShots,
   stepName,
   stepText,
   unbroken,
 } from '../data/history';
 import { LEAGUES } from '../data/leagues';
 import { periodSlug } from '../data/periodSlug';
+import { percent } from '../data/useClosingOdds';
 import { useHistory } from '../data/useHistory';
 import styles from './StatsView.module.css';
 
@@ -80,6 +84,16 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
   const { closed, never, settled, typical, earliest, latest, waited, twice, usualHoldouts } = stats;
   const unit = stepName(league.id);
   const step = (n: number) => stepText(league.id, n);
+  const board = closers(stats, history.teams);
+  const lit = board.filter((t) => t.seasons.length > 0);
+  const top = lit.filter((t) => t.seasons.length === lit[0]!.seasons.length);
+  const current = new Set(history.teams.map((t) => t.franchiseId));
+  const folded = new Set(
+    closed.flatMap(({ closed: { game } }) =>
+      game && !current.has(game.winnerId) ? [game.winner] : [],
+    ),
+  );
+  const shots = longestShots(stats, 5);
   const chance = coinFlips && coinFlipMedian(coinFlips);
 
   if (typical === null || !earliest || !latest) {
@@ -190,6 +204,53 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
             real={closedShare(stats, coinFlips.closedBy.length)}
             coinFlips={coinFlips.closedBy.map((n) => n / coinFlips.seasons)}
           />
+        </section>
+      )}
+
+      {lit.length > 0 && (
+        <section>
+          <h2 className={styles.heading}>
+            {lit.length} of {board.length} teams have closed the circle
+          </h2>
+          <p>
+            A team closes it by winning the game that completes the loop.
+            {top.length === 1 &&
+              ` The ${top[0]!.team.nickname} have done it most: ${top[0]!.seasons.length} times.`}
+            {folded.size > 0 && ` The ${listText([...folded])}, who no longer play, closed it too.`}
+          </p>
+          <Closers leagueId={league.id} closed={closed} closers={board} />
+        </section>
+      )}
+
+      {shots.length > 0 && (
+        <section className={styles.chance}>
+          <div>
+            <h2 className={styles.heading}>The longest shots</h2>
+            <p>
+              The least likely closings, by the chance of the circle closing going into that {unit}.
+              Each one comes from playing out the {unit}’s games 1,000 times, using ratings built
+              from earlier scores.
+            </p>
+          </div>
+          <ol className={styles.shots}>
+            {shots.map((s) => (
+              <li key={s.season}>
+                <strong className={styles.shotChance}>{percent(s.closed.chance!)}</strong>
+                <Link to={`/${league.id}/${s.season}/${periodSlug(s.closed.label)}`}>
+                  {s.season}
+                </Link>
+                <span>
+                  {s.closed.game &&
+                    `${s.closed.game.winner} beat ${s.closed.game.loser} ${unbroken(s.closed.game.score.join('–'))}`}
+                  {s.holdouts.length > 0 && (
+                    <span className={styles.waited}>
+                      Had been waiting on {holdoutsText(s.holdouts)}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

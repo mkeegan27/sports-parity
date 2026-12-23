@@ -1,5 +1,6 @@
-import type { FastestPath, Game, NeededResult, SeasonTeam } from '@sports-parity/core';
+import type { ClosingOdds, FastestPath, Game, NeededResult, SeasonTeam } from '@sports-parity/core';
 import { useEffect, useState } from 'react';
+import { likelyBy, percent } from '../data/useClosingOdds';
 import type { PathState } from '../data/usePath';
 import styles from './PathBanner.module.css';
 
@@ -17,6 +18,8 @@ interface Props {
   latestPeriod: number;
   previewing: boolean;
   onPreview: () => void;
+  /** The odds of the circle closing each week, where the league has them. */
+  odds?: ClosingOdds | null;
   /** 'banner' under the status card (phones), 'panel' in the side column (desktop). */
   variant?: 'banner' | 'panel';
 }
@@ -99,6 +102,7 @@ export function PathBanner({
   latestPeriod,
   previewing,
   onPreview,
+  odds = null,
   variant = 'banner',
 }: Props) {
   const [now, setNow] = useState(() => Date.now());
@@ -126,6 +130,10 @@ export function PathBanner({
   const othersLabel = `${others}${complete ? '' : '+'} other ${others === 1 ? 'way' : 'ways'}`;
   const byTeam = new Map(teams.map((t, i) => [t.franchiseId, i]));
   const words = (r: NeededResult) => needWords(r, games.get(r.gameId), teams);
+
+  const next = odds?.periods[0];
+  const likely = odds && likelyBy(odds);
+  const most = Math.max(0.01, ...(odds?.periods.map((p) => p.chance) ?? []));
 
   const show = (
     <button type="button" className={styles.show} aria-pressed={previewing} onClick={onPreview}>
@@ -194,9 +202,39 @@ export function PathBanner({
           {note && <span className={styles.bugNote}>{note}</span>}
         </p>
         <div className={styles.body}>
+          {next && (
+            <p className={styles.odds}>
+              <strong>{percent(next.chance)}</strong> chance the circle closes in {next.label}
+            </p>
+          )}
           <p className={styles.label}>Needs</p>
           <ul className={styles.picks}>{path.needed.map(pick)}</ul>
           {show}
+          {odds && odds.periods.length > 1 && (
+            <div className={styles.outlook}>
+              <p className={styles.label}>Week it closes</p>
+              <ol className={styles.weeks}>
+                {odds.periods.map((p) => (
+                  <li key={p.periodIndex}>
+                    <span className={styles.chance}>
+                      <span className={styles.visuallyHidden}>{p.label}: </span>
+                      {percent(p.chance)}
+                    </span>
+                    <span
+                      className={styles.weekBar}
+                      style={{ height: `${(p.chance / most) * 62}px` }}
+                    />
+                    <span className={styles.weekName} aria-hidden="true">
+                      {p.periodIndex}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {likely && likely !== next?.label && (
+                <p className={styles.call}>Better than even to close by {likely}.</p>
+              )}
+            </div>
+          )}
           {ways && others > 0 && (
             <>
               <p className={styles.label}>{othersLabel}</p>
@@ -217,9 +255,19 @@ export function PathBanner({
   const firstGame = games.get(first.gameId);
   const firstLive = liveCall(first, firstGame, teams, k === 1);
   return (
-    <section className={styles.strip} aria-live="polite" aria-label={headline}>
-      <p className={styles.stripHead}>{headline}</p>
+    <section
+      className={styles.strip}
+      data-odds={next ? true : undefined}
+      aria-live="polite"
+      aria-label={headline}
+    >
+      {next ? (
+        <p className={styles.stripOdds}>{percent(next.chance)}</p>
+      ) : (
+        <p className={styles.stripHead}>{headline}</p>
+      )}
       <p className={styles.stripText}>
+        {next && <strong className={styles.stripNext}>to close in {next.label}</strong>}
         {k <= NAME_UP_TO ? (
           <>
             <span className={styles.needs}>Needs</span> {path.needed.map(words).join(', ')}

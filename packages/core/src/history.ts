@@ -1,7 +1,7 @@
 import { analyzeSeason, closingGame } from './analysis';
 import { findHamiltonianCycle } from './graph/hamiltonian';
 import { buildWinGraph } from './graph/winGraph';
-import type { GameType, SeasonData } from './schema';
+import type { GameType, SeasonData, SeasonTeam } from './schema';
 
 /** A team with no loss or no win yet: while there is one, no circle can close. */
 export interface Holdout {
@@ -27,7 +27,11 @@ export interface SeasonHistory {
   /** 'open': not closed, with games left. */
   outcome: 'closed' | 'never' | 'open';
   closed:
-    | (SeasonStep & { game: { winner: string; loser: string; score: [number, number] } | null })
+    | (SeasonStep & {
+        game: { winner: string; winnerId: string; loser: string; score: [number, number] } | null;
+        /** The chance of closing in this period, going into it, where the league has odds. */
+        chance?: number;
+      })
     | null;
   /**
    * Closed: the holdouts left going into the closing period, whose streaks ended in it.
@@ -121,6 +125,7 @@ export function seasonHistory(
       label: closing.periodLabel,
       game: edge && {
         winner: teams[edge.winner]!.nickname,
+        winnerId: teams[edge.winner]!.franchiseId,
         loser: teams[edge.loser]!.nickname,
         score: [Math.max(home, away), Math.min(home, away)],
       },
@@ -140,5 +145,7 @@ export interface CoinFlips {
 /** The league's history file, `/data/<league>/history.json`. Seasons are oldest first. */
 export interface LeagueHistory {
   seasons: SeasonHistory[];
+  /** The newest season's teams. */
+  teams: Pick<SeasonTeam, 'franchiseId' | 'abbr' | 'nickname' | 'colors'>[];
   coinFlips: CoinFlips | null;
 }

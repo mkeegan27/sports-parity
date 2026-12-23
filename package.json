@@ -28,6 +28,7 @@
     "data:mlb": "tsx scripts/fetch-mlb.ts",
     "data:wll": "tsx scripts/fetch-wll.ts",
     "data:coin-flips": "tsx scripts/simulate-coin-flips.ts",
+    "data:odds": "tsx scripts/simulate-closing-odds.ts",
     "data": "pnpm data:nfl --from 1999 && pnpm data:pll && pnpm data:nba && pnpm data:wnba && pnpm data:nhl && pnpm data:mlb && pnpm data:wll"
   },
   "simple-git-hooks": {

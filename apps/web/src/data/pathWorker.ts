@@ -4,15 +4,19 @@
 import {
   answer,
   answerAway,
+  answerOdds,
   type AwayReply,
   type AwayRequest,
+  type OddsReply,
+  type OddsRequest,
   type PathReply,
   type PathRequest,
 } from './fastest';
 
-const scope = self as unknown as { postMessage(reply: PathReply | AwayReply): void };
+const scope = self as unknown as { postMessage(reply: PathReply | AwayReply | OddsReply): void };
 
-self.addEventListener('message', (e: MessageEvent<PathRequest | AwayRequest>) => {
+self.addEventListener('message', (e: MessageEvent<PathRequest | AwayRequest | OddsRequest>) => {
   if (e.data.kind === 'away') answerAway(e.data, (reply) => scope.postMessage(reply));
+  else if (e.data.kind === 'odds') answerOdds(e.data, (reply) => scope.postMessage(reply));
   else answer(e.data, (reply) => scope.postMessage(reply));
 });

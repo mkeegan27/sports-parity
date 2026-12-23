@@ -17,6 +17,7 @@ import { countedGameTypes, LEAGUES } from '../data/leagues';
 import { periodSlug } from '../data/periodSlug';
 import { describeStatus } from '../data/status';
 import { closedAtEstimate, hasSeen, markSeen, withinReplayWindow } from '../data/replay';
+import { percent, useClosingOdds, useLeagueOdds } from '../data/useClosingOdds';
 import { useGamesAway } from '../data/useGamesAway';
 import { useLatest } from '../data/useLatest';
 import { useMedia } from '../data/useMedia';
@@ -75,6 +76,7 @@ export function LeagueView() {
   const ready = loaded.state === 'ready' ? loaded.value : null;
   const periods = useMemo(() => ready?.analysis.periods ?? [], [ready]);
   const gamesAway = useGamesAway(ready, gameTypes);
+  const leagueOdds = useLeagueOdds(league ?? NFL);
   const gamesById = useMemo(
     () => new Map((ready?.data.games ?? []).map((g) => [g.id, g])),
     [ready],
@@ -250,6 +252,18 @@ export function LeagueView() {
   );
   const path = pathState?.search.kind === 'found' ? pathState.search.path : null;
   const shownPath = path && path.needed.length > 0 && current === lastIndex ? path : null;
+  // The odds count the league's own games, so they're left out when the page counts others too.
+  const liveOdds = useClosingOdds(
+    shownPath && !included && ready ? ready.data : null,
+    league ?? NFL,
+    leagueOdds,
+  );
+  // Weeks already played: the odds as they stood, going into the week after.
+  const following = periods[shown + 1];
+  const pastChance =
+    following && season && !included && snapshot?.status !== 'circle'
+      ? leagueOdds?.chances[season]?.[following.periodIndex]
+      : undefined;
   const preview = useMemo(() => {
     if (!previewing || !shownPath || !ready) return null;
     const overrides = new Map(
@@ -284,6 +298,7 @@ export function LeagueView() {
         latestPeriod={periods[lastIndex]?.periodIndex ?? 0}
         previewing={preview !== null}
         onPreview={() => setPreviewing((v) => !v)}
+        odds={liveOdds}
       />
     ) : null;
 
@@ -374,12 +389,18 @@ export function LeagueView() {
             </div>
           )}
         </div>
-        <p className={styles.tagline}>
-          {TAGLINE} <About />{' '}
+        <div className={styles.introRow}>
+          <p className={styles.tagline}>
+            {TAGLINE} <About />
+          </p>
           <a className={styles.byline} href="https://mikekeegan.com">
             by Mike Keegan
           </a>
-        </p>
+          <nav className={styles.nav} aria-label="More">
+            {season && <Link to={provePath}>Prove it</Link>}
+            <Link to={`/${league.id}/stats`}>All-time stats</Link>
+          </nav>
+        </div>
         {status ? (
           <>
             <section className={styles.banner} data-tone={status.tone} aria-live="polite">
@@ -387,6 +408,12 @@ export function LeagueView() {
               <p className={styles.detail}>
                 <span>
                   {status.detail}
+                  {following && pastChance !== undefined && pastChance >= 0.01 && (
+                    <span className={styles.chance}>
+                      {' '}
+                      {percent(pastChance)} chance to close in {following.periodLabel}.
+                    </span>
+                  )}
                   {snapshot?.status === 'circle' && (
                     <span className={styles.proveHint}>
                       {' '}
@@ -395,17 +422,6 @@ export function LeagueView() {
                   )}
                 </span>
               </p>
-              {/* Once the circle is complete, the ring's main button leads there instead. */}
-              {snapshot && snapshot.status !== 'circle' && (
-                <Link className={styles.prove} to={provePath}>
-                  Prove it
-                  <span className={styles.proveHint}>: one team is better than another</span>
-                </Link>
-              )}
-              <Link className={`${styles.prove} ${styles.stats}`} to={`/${league.id}/stats`}>
-                <span className={styles.statsLong}>All-time stats</span>
-                <span className={styles.statsShort}>Stats</span>
-              </Link>
               {liveSeason && <LiveLine latest={latest} className={styles.fresh} />}
             </section>
             {league.optionalGameTypes && (
