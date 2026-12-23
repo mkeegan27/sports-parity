@@ -14,6 +14,8 @@ export interface LeagueConfig {
   defaultGameTypes: GameType[];
   /** Game types viewers can switch on as well (page toggles), with their labels. */
   optionalGameTypes?: { type: GameType; label: string }[];
+  /** Set when seasons are only added once played, so there are no live results to look for. */
+  resultsOnly?: true;
   /** Upper bound on teams; graph code supports at most 32. */
   maxTeams: number;
 }

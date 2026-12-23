@@ -42,14 +42,18 @@ export function applyGameUpdate(game: Game, update: GameUpdate): Game {
   return next;
 }
 
-/** True when two games carry the same facts (key order aside). */
+/**
+ * True when an update left a game's facts as they were (key order aside). A final that doesn't
+ * say how it ended (the NHL's files don't mark overtime) isn't changed by learning it, or every
+ * check would count as news.
+ */
 export function sameGame(a: Game, b: Game): boolean {
   return (
     a.status === b.status &&
     Date.parse(a.scheduledAt) === Date.parse(b.scheduledAt) &&
     a.score?.home === b.score?.home &&
     a.score?.away === b.score?.away &&
-    a.outcome === b.outcome &&
+    (a.outcome === b.outcome || (a.status === 'final' && a.outcome === undefined)) &&
     a.live?.period === b.live?.period &&
     a.live?.clock === b.live?.clock
   );

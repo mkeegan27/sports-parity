@@ -1,6 +1,6 @@
 import { SCHEMA_VERSION, type Game, type SeasonData, type SeasonTeam } from '@sports-parity/core';
 import { parseCsv } from '../csv';
-import { easternDay } from '../time';
+import { easternDay, weekPeriods } from '../time';
 import { lookIn, NBA_FRANCHISES, WNBA_FRANCHISES } from './teams';
 
 /**
@@ -31,14 +31,6 @@ export const hoopsScoreboardUrl = (league: HoopsLeague, date?: string) =>
 const REGULAR_SEASON = '2';
 /** ESPN's competition types for games outside the standings: All-Star games and cup finals. */
 const EXHIBITIONS = new Set(['4', '39']);
-const DAY_MS = 86_400_000;
-
-/** The Monday (as UTC midnight) of the US Eastern week a game is in. */
-function monday(iso: string): number {
-  const day = easternDay(iso);
-  return day.getTime() - ((day.getUTCDay() + 6) % 7) * DAY_MS;
-}
-
 /** Build one season from its SportsDataverse schedule file. */
 export function buildHoopsSeason(
   league: HoopsLeague,
@@ -83,15 +75,13 @@ export function buildHoopsSeason(
     }
   }
 
-  // Weeks run Monday to Sunday and are numbered through the season; weeks off don't count.
-  const weeks = [...new Set(rows.map((r) => monday(r.date!)))].sort((a, b) => a - b);
+  const periodOf = weekPeriods(rows.map((r) => r.date!));
   const games = rows.map((r): Game => {
-    const week = weeks.indexOf(monday(r.date!)) + 1;
     const status = statusOf(r.status_type_name!);
     return {
       id: `${league}_${r.id}`,
       gameType: 'regular',
-      period: { index: week, label: `Week ${week}` },
+      period: periodOf(r.date!),
       scheduledAt: new Date(r.date!).toISOString(),
       status,
       home: franchises[r.home_id!]!.id,

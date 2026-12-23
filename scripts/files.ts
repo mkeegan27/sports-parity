@@ -24,6 +24,23 @@ export const cachedFetch =
     return text;
   };
 
+/**
+ * A season's source file, or null if it isn't out yet. Only this year's and next year's may be
+ * missing; any other must be there.
+ */
+export async function fetchSeason(
+  fetchText: FetchText,
+  url: string,
+  season: number,
+): Promise<string | null> {
+  try {
+    return await fetchText(url);
+  } catch (error) {
+    if (season >= new Date().getFullYear() && String(error).includes(' 404 ')) return null;
+    throw error;
+  }
+}
+
 export interface IndexEntry {
   season: string;
   games: number;

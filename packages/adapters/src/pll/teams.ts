@@ -1,20 +1,12 @@
 import type { SeasonTeam } from '@sports-parity/core';
+import { teamIn, type Eras } from '../eras';
 
 /**
  * PLL franchises by era. Clubs were tour-based "Lacrosse Clubs" through 2023 and took cities in
  * 2024; ESPN shows today's names for every season (and none at all for some 2022 teams), so
  * names and colors come from here. The Chrome became the Denver Outlaws in 2024: one franchise.
  */
-interface Era {
-  from: number;
-  abbr: string;
-  name: string;
-  nickname: string;
-  primary: string;
-  secondary: string;
-}
-
-const FRANCHISES: Record<string, Era[]> = {
+const FRANCHISES: Eras = {
   ARC: [
     {
       from: 2019,
@@ -162,19 +154,8 @@ const FRANCHISES: Record<string, Era[]> = {
 };
 
 /** A franchise as it was in a season, or null if we don't know it. */
-export function pllTeam(franchiseId: string, season: number): SeasonTeam | null {
-  const eras = FRANCHISES[franchiseId];
-  const era = eras?.filter((e) => e.from <= season).at(-1);
-  if (!era) return null;
-  return {
-    franchiseId,
-    abbr: era.abbr,
-    name: era.name,
-    nickname: era.nickname,
-    colors: { primary: era.primary, secondary: era.secondary },
-    groups: [],
-  };
-}
+export const pllTeam = (franchiseId: string, season: number): SeasonTeam | null =>
+  teamIn(FRANCHISES, franchiseId, season);
 
 /** Wikipedia's club names ("Archers") to franchise IDs. */
 export const PLL_FRANCHISE_BY_NICKNAME: Record<string, string> = {

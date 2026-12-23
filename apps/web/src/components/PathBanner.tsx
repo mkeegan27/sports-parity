@@ -33,13 +33,22 @@ export function kickoff(iso: string, now: number): string {
   ).format(at);
 }
 
-const ORDINAL: Record<string, string> = { Q1: '1st', Q2: '2nd', Q3: '3rd', Q4: '4th' };
+const ORDINAL: Record<string, string> = {
+  Q1: '1st',
+  Q2: '2nd',
+  Q3: '3rd',
+  Q4: '4th',
+  P1: '1st',
+  P2: '2nd',
+  P3: '3rd',
+};
+const EXTRA: Record<string, string> = { OT: 'overtime', SO: 'a shootout' };
 /** "in the 3rd", "at halftime", "after the 1st", "in overtime". */
 const inPeriod = (period: string) => {
   if (period === 'Half') return 'at halftime';
   const end = period.startsWith('End ');
   const p = end ? period.slice(4) : period;
-  const name = ORDINAL[p] ? `the ${ORDINAL[p]}` : p === 'OT' ? 'overtime' : p;
+  const name = ORDINAL[p] ? `the ${ORDINAL[p]}` : (EXTRA[p] ?? p);
   return `${end ? 'after' : 'in'} ${name}`;
 };
 

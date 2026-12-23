@@ -33,13 +33,17 @@ export function boldestClaim(graph: WinGraph, games: Games): { from: number; to:
   return pairs.find((p) => proveBetter(graph, games, p.from, p.to)) ?? null;
 }
 
+const WENT_TO: Partial<Record<NonNullable<Game['outcome']>, string>> = {
+  overtime: ' in overtime',
+  shootout: ' in a shootout',
+};
 /** "24–17", winner's points first, with "in overtime" when it went there. */
 export function winScore(edge: WinEdge, games: Games): string {
   const game = games.get(edge.gameId);
   if (!game?.score) return '';
   const { home, away } = game.score;
   const score = `${Math.max(home, away)}–${Math.min(home, away)}`;
-  return game.outcome && game.outcome !== 'regulation' ? `${score} in overtime` : score;
+  return score + ((game.outcome && WENT_TO[game.outcome]) ?? '');
 }
 
 /** Why there's no chain of wins from one team to the other. Nicknames are plural. */

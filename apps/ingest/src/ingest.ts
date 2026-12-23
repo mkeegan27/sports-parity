@@ -1,12 +1,11 @@
 import { applyGameUpdate, sameGame, type GameUpdates, type SeasonData } from '@sports-parity/core';
 import {
-  ESPN_SOURCE,
   espnDate,
   parseEspnScoreboard,
   reconcileEspn,
   type EspnGame,
 } from '@sports-parity/adapters';
-import { LIVE_LEAGUES, type LiveLeague } from './leagues';
+import { LIVE_LEAGUES, updateSource, type LiveLeague } from './leagues';
 import type { Env, FetchText } from './env';
 import {
   assetJson,
@@ -75,9 +74,10 @@ export function plan(
 
 /** Drop updates that say nothing the baseline doesn't (after a redeploy picks them up). */
 function prune(baseline: SeasonData, updates: GameUpdates): GameUpdates {
+  const source = updateSource(baseline.league);
   const kept: GameUpdates = {};
   for (const g of baseline.games) {
-    const id = g.sourceIds[ESPN_SOURCE];
+    const id = g.sourceIds[source];
     const u = id === undefined ? undefined : updates[id];
     if (id !== undefined && u && !sameGame(g, applyGameUpdate(g, u))) kept[id] = u;
   }
@@ -104,9 +104,10 @@ export async function runIngest(
 
   const games: EspnGame[] = [];
   for (const url of todo.urls) {
-    games.push(...parseEspnScoreboard(JSON.parse(await fetchText(url)), league.teamOf));
+    const board: unknown = JSON.parse(await fetchText(url));
+    games.push(...parseEspnScoreboard(board, league.teamOf, league.clock));
   }
-  const result = reconcileEspn(effective, games);
+  const result = reconcileEspn(effective, games, updateSource(LEAGUE), league.matchOn?.idOf);
 
   const updates = prune(baseline, { ...state.updates, ...result.updates });
   const merged = withUpdates(baseline, { ...state, updates });

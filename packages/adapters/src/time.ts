@@ -41,3 +41,23 @@ export function easternDay(iso: string): Date {
   );
   return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
 }
+
+const DAY_MS = 86_400_000;
+
+/** The Monday (as UTC midnight) of the US Eastern week a game is in. */
+function monday(iso: string): number {
+  const day = easternDay(iso);
+  return day.getTime() - ((day.getUTCDay() + 6) % 7) * DAY_MS;
+}
+
+/**
+ * Timeline periods for leagues that play almost daily: Monday-to-Sunday weeks, numbered through
+ * the season. Weeks off don't count. Takes every game's time and returns the period of any one.
+ */
+export function weekPeriods(times: readonly string[]) {
+  const weeks = [...new Set(times.map(monday))].sort((a, b) => a - b);
+  return (iso: string) => {
+    const index = weeks.indexOf(monday(iso)) + 1;
+    return { index, label: `Week ${index}` };
+  };
+}
