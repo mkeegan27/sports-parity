@@ -74,7 +74,7 @@ NFL schedules, results and team colors come from [nflverse](https://github.com/n
 
 NBA and WNBA schedules and results come from [SportsDataverse](https://sportsdataverse.org/) (CC BY 4.0), which compiles them from ESPN. Its WNBA files are missing two games from 2003 and three from 2004.
 
-Each fetch also writes the league's `history.json`, the file behind its lifetime stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
+Each fetch also writes the league's `history.json`, the file behind its all-time stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
 
 Current-season results come from ESPN's public scoreboard. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that the season file records, validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
 

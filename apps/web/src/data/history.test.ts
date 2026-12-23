@@ -1,6 +1,6 @@
 import type { SeasonHistory } from '@sports-parity/core';
 import { describe, expect, it } from 'vitest';
-import { closedShare, coinFlipMedian, lifetimeStats, median, withSeason } from './history';
+import { closedShare, coinFlipMedian, allTimeStats, median, withSeason } from './history';
 
 const row = (season: string, step: number | null, holdouts: string[] = []): SeasonHistory => ({
   season,
@@ -15,7 +15,7 @@ const row = (season: string, step: number | null, holdouts: string[] = []): Seas
   again: null,
 });
 
-describe('lifetimeStats', () => {
+describe('allTimeStats', () => {
   const seasons = [
     row('2001', 10, ['Jets']),
     row('2002', null, ['Jets']),
@@ -23,7 +23,7 @@ describe('lifetimeStats', () => {
     row('2004', 12),
     { ...row('2005', null), outcome: 'open' as const },
   ];
-  const stats = lifetimeStats(seasons);
+  const stats = allTimeStats(seasons);
 
   it('leaves a season still being played out of the count', () => {
     expect(stats.settled).toBe(4);
@@ -43,7 +43,7 @@ describe('lifetimeStats', () => {
   });
 
   it('has no typical week before anything has closed', () => {
-    expect(lifetimeStats([]).typical).toBeNull();
+    expect(allTimeStats([]).typical).toBeNull();
   });
 });
 

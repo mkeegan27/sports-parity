@@ -1,5 +1,5 @@
 /**
- * Writes a league's `history.json`, the file behind its lifetime stats page, from the season
+ * Writes a league's `history.json`, the file behind its all-time stats page, from the season
  * files next to it. The fetch scripts call this once their seasons are written.
  */
 import { readFile, writeFile } from 'node:fs/promises';

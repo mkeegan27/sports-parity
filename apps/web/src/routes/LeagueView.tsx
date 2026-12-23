@@ -405,7 +405,7 @@ export function LeagueView() {
                 </Link>
               )}
               <Link className={`${styles.prove} ${styles.stats}`} to={`/${league.id}/stats`}>
-                <span className={styles.statsLong}>Lifetime stats</span>
+                <span className={styles.statsLong}>All-time stats</span>
                 <span className={styles.statsShort}>Stats</span>
               </Link>
               {liveSeason && <LiveLine latest={latest} className={styles.fresh} />}
