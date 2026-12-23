@@ -28,12 +28,11 @@ test('the all-time stats show who has closed the circle, and the least likely cl
   await expect(
     page.getByRole('heading', { name: /^\d+ of 32 teams have closed the circle$/ }),
   ).toBeVisible();
+  const shots = page.getByRole('list').filter({ hasText: /^\d+%/ });
+  await expect(shots.getByRole('listitem').first()).toContainText('Colts beat Titans');
   const jets = page.getByRole('listitem').filter({ hasText: /^NYJJets/ });
   await jets.getByRole('link', { name: '2020' }).click();
   await expect(page).toHaveURL(/\/nfl\/2020\/week-15$/);
-  await page.goto('/nfl/stats');
-  const shots = page.getByRole('list').filter({ hasText: /^\d+%/ });
-  await expect(shots.getByRole('listitem').first()).toContainText('Colts beat Titans');
 });
 
 test('a past week gives the odds as they stood', async ({ page }) => {
