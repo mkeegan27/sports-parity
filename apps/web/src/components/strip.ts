@@ -1,9 +1,7 @@
-/**
- * Games away after one week: the results still needed for the earliest possible close. 0 once the
- * circle has closed, 'impossible' when no circle can form any more, 'unknown' when it couldn't be
- * worked out, undefined while it is still being worked out.
- */
-export type GamesAway = number | 'impossible' | 'unknown' | undefined;
+import type { GamesAway } from '@sports-parity/core';
+
+/** A week's games away, or undefined while it is still being worked out. */
+export type WeekAway = GamesAway | undefined;
 
 export interface StripBar {
   kind: 'open' | 'closing' | 'closed' | 'impossible' | 'unknown' | 'loading';
@@ -12,7 +10,7 @@ export interface StripBar {
 }
 
 /** One bar per week on a linear scale from zero to the season's highest value. */
-export function stripBars(values: readonly GamesAway[]): StripBar[] {
+export function stripBars(values: readonly WeekAway[]): StripBar[] {
   const max = Math.max(1, ...values.filter((v) => typeof v === 'number'));
   const closing = values.indexOf(0);
   return values.map((v, i) => {
@@ -24,7 +22,7 @@ export function stripBars(values: readonly GamesAway[]): StripBar[] {
 }
 
 /** The value in words, short enough to sit under the week's name. */
-export function gamesAwayText(value: GamesAway): string {
+export function gamesAwayText(value: WeekAway): string {
   if (value === undefined) return '';
   if (value === 'impossible') return 'Out of reach';
   if (value === 'unknown') return 'Not known';

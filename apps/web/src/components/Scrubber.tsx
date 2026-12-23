@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { gamesAwayText, stripBars, type GamesAway } from './strip';
+import { gamesAwayText, stripBars, type WeekAway } from './strip';
 import styles from './Scrubber.module.css';
 
 interface Props {
   labels: string[];
   /** Games away after each week, in step with `labels`; undefined while being worked out. */
-  gamesAway: readonly GamesAway[];
+  gamesAway: readonly WeekAway[];
   index: number;
   playing: boolean;
   onChange: (index: number) => void;
@@ -124,7 +124,10 @@ export function Scrubber({ labels, gamesAway, index, playing, onChange, onToggle
       </div>
       <output className={styles.label} aria-live="polite">
         {labels[index] ?? '—'}
-        <span className={styles.away}>{away}</span>
+        {/* Read out by the slider and the headline; saying it here too would repeat it. */}
+        <span className={styles.away} aria-hidden="true">
+          {away}
+        </span>
       </output>
     </div>
   );
