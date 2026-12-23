@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ago, LiveLine } from '../components/LiveLine';
+import { About } from '../components/About';
 import { LoadError } from '../components/LoadError';
 import { PathBanner } from '../components/PathBanner';
 import { Scrubber } from '../components/Scrubber';
@@ -381,7 +382,7 @@ export function LeagueView() {
           )}
         </div>
         <p className={styles.tagline}>
-          {TAGLINE}{' '}
+          {TAGLINE} <About />{' '}
           <a className={styles.byline} href="https://mikekeegan.com">
             by Mike Keegan
           </a>

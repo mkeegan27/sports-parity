@@ -4,9 +4,39 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 
-_Working title._ An animated, interactive tracker for a sports league's **circle of parity**: a single loop through every team in which each team beat the next one. In graph terms, it's a Hamiltonian cycle in the directed graph of wins.
+An animated tracker for a sports league's **circle of parity**: a single loop through every team in which each team beat the next one. In graph terms, it's a Hamiltonian cycle in the directed graph of wins.
 
-It starts with the NFL. The app shows how close the season is to closing the circle and which upcoming games could close it, and it lets you play out scenarios to see how the circle could form.
+**[See it live](https://parity.mikekeegan.com)** · [How I built it](https://mikekeegan.com/work/sports-parity)
+
+[![The 2025 NFL season's circle: all 32 teams in a ring, each linked to a team it beat](docs/screenshot.png)](https://parity.mikekeegan.com)
+
+- **Every NFL season since 1999**, week by week, plus the Premier Lacrosse League since 2019.
+- **How far away the circle is:** the fewest results still needed, which games they are, and a preview of the circle they would form.
+- **[Prove it](https://parity.mikekeegan.com/nfl/2025/prove):** pick two teams and get the chain of wins that shows one is better than the other.
+- **Live scores** during games.
+
+## How it works
+
+```mermaid
+flowchart LR
+  nflverse[nflverse and curated results] -->|validated at build time| files[Season files]
+  ESPN[ESPN scoreboard] -->|cron, every 5 minutes| worker[Cloudflare Worker]
+  worker <--> KV[(Workers KV)]
+  files --> worker
+  worker -->|season with live results| page[React page]
+  page --> search[Path search in a Web Worker]
+  page --> ring[WebGL ring and HTML overlay]
+```
+
+**Finding the circle.** Finding a Hamiltonian cycle is NP-complete in general, but 32 teams fit in a 32-bit integer, so sets of teams are bitmasks and set operations are single instructions. The search drops a branch as soon as some remaining team can't be reached or can't be matched with a team that beat it, and it remembers dead ends. On every NFL week since 1999, the slowest search took a few milliseconds. See [`hamiltonian.ts`](packages/core/src/graph/hamiltonian.ts).
+
+**Finding the fastest way to close it.** The harder question is which future results would close the circle soonest. The search proves the smallest number of results needed by trying zero, then one, then two, picking only games that fix a spot the played wins can't. Most weeks are quick, but the slowest took 2.4 seconds, so it runs in a Web Worker. See [`fastestPath.ts`](packages/core/src/graph/fastestPath.ts).
+
+**Live scores.** Past results are static files. A Worker lays live results over the current season, and it only calls ESPN during games or for a check every few hours. If ESPN sends something unreadable, the last good results stay. See [`ingest.ts`](apps/ingest/src/ingest.ts).
+
+**Drawing it.** Pixi.js draws the ring and loads after the page's text. The same teams and wins are in the HTML, so keyboards and screen readers get them too.
+
+**Checking it.** The algorithms are tested against real NFL seasons, with property-based tests alongside. Playwright runs the production build in Chromium, Firefox and WebKit with accessibility checks, and CI fails if the JavaScript or CSS outgrows its size budget.
 
 ## Repository layout
 
@@ -16,7 +46,7 @@ It starts with the NFL. The app shows how close the season is to closing the cir
 | `packages/adapters` | Data-source adapters that emit normalized games, plus a reconciler.                            |
 | `apps/web`          | The site: React UI, WebGL ring renderer and an accessible overlay.                             |
 | `apps/ingest`       | The site's Cloudflare Worker: serves live season data and runs the score ingest on a cron.     |
-| `scripts`           | Backfill, benchmarks and fixture generation.                                                   |
+| `scripts`           | Season data downloads and the size budget check.                                               |
 
 ## Development
 
@@ -24,7 +54,7 @@ Requires Node 24+ and pnpm.
 
 ```sh
 pnpm install
-pnpm data:nfl   # fetch and validate NFL seasons
+pnpm data       # fetch and validate every season
 pnpm dev        # web app, also served on your LAN for phone testing
 pnpm test
 pnpm lint
@@ -40,7 +70,7 @@ pnpm exec wrangler dev --test-scheduled   # then GET /cdn-cgi/handler/scheduled 
 
 ## Data
 
-NFL schedules, results and team colors come from [nflverse](https://github.com/nflverse) (CC BY 4.0). Generated data files are not committed; run `pnpm data:nfl` to build them.
+NFL schedules, results and team colors come from [nflverse](https://github.com/nflverse) (CC BY 4.0). Generated data files are not committed; run `pnpm data` to build them. The PLL's 2019 to 2021 results are [curated by hand](data/pll/README.md); later PLL seasons come from ESPN.
 
 Current-season results come from ESPN's public scoreboard. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that nflverse records, validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
 
