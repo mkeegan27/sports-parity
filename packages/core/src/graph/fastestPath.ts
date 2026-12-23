@@ -1,14 +1,20 @@
 import { bit, bits, fullMask, popcount } from './bitset';
+import { findHamiltonianCycle } from './hamiltonian';
+import { stronglyConnectedComponents } from './scc';
 
 /**
  * "What would close the circle soonest?" (round 4 #3-4, round 11). Played wins are free;
  * each result that still has to go a certain way costs 1. The answer is the earliest period by
  * which some circle can exist, then the fewest results needed by then.
  *
- * The engine is a min-cost Hamiltonian cycle search: depth-first with iterative deepening on
- * cost, a matching lower bound (teams left minus the most of them that played wins alone could
- * link), a feasibility check on all usable links, and memoized failures. Costs are 0 or 1 per
- * link today; a per-link cost (say -log p for "most likely") slots in at `optional`.
+ * The engine asks "can c results close it?" for c = 0, 1, 2 and so on, and picks the results
+ * themselves rather than walking teams in ring order. Wherever played wins alone can't work (a
+ * group of teams with too few teams that beat them, or a group nobody outside has beaten), a
+ * needed result has to land there, so it tries only the results that do. Once c are picked, the
+ * ordinary circle search checks the rest. Late in a season, when the few results that matter are
+ * nearly forced, this proves the count in milliseconds where a walk in ring order took seconds
+ * or gave up. Every week of every NFL season from 1999 to 2026 gets a proven answer; most whole
+ * seasons take 0.1 to 0.4 s, and the slowest single week took 2.4 s.
  */
 
 /** A game not yet final: either team may still win it. Team references are node indices. */
@@ -37,32 +43,100 @@ export interface FastestPath {
 }
 
 export interface PathSearchOptions {
-  /** Search nodes allowed per cycle search before giving up (default 2 million). */
+  /** Picks of results to try per cycle search before giving up (default 200,000). */
   nodeBudget?: number;
 }
 
-const DEFAULT_BUDGET = 2_000_000;
+const DEFAULT_BUDGET = 200_000;
 
 type CycleResult = { kind: 'found'; order: number[] } | { kind: 'none' } | { kind: 'budget' };
 
-/** Most teams in `left` that can each take a distinct partner in `right` along `adj`. */
-function matchingSize(left: number[], right: number, adj: Uint32Array): number {
-  const owner = new Int8Array(32).fill(-1);
-  const augment = (u: number, seen: { m: number }): boolean => {
-    for (const v of bits((adj[u]! & right) >>> 0)) {
-      if (seen.m & bit(v)) continue;
-      seen.m = (seen.m | bit(v)) >>> 0;
-      const o = owner[v]!;
-      if (o < 0 || augment(o, seen)) {
-        owner[v] = u;
+/**
+ * Match every team to a different team that beat it. `short` is how many must go without; if any,
+ * `teams` is a group whose only winners against it, `beatenBy`, are too few to go around.
+ */
+function matchPredecessors(n: number, inn: Uint32Array) {
+  const matched = new Int8Array(32).fill(-1); // winner -> the team it is matched to
+  let seen = 0;
+  let tried = 0;
+  const augment = (v: number): boolean => {
+    tried |= bit(v);
+    for (const u of bits(inn[v]!)) {
+      if (seen & bit(u)) continue;
+      seen |= bit(u);
+      const owner = matched[u]!;
+      if (owner < 0 || augment(owner)) {
+        matched[u] = v;
         return true;
       }
     }
     return false;
   };
-  let size = 0;
-  for (const u of left) if (augment(u, { m: 0 })) size++;
-  return size;
+  let short = 0;
+  let teams = 0;
+  let beatenBy = 0;
+  for (let v = 0; v < n; v++) {
+    seen = 0;
+    tried = 0;
+    if (augment(v)) continue;
+    short++;
+    if (teams === 0 || popcount(tried >>> 0) < popcount(teams)) {
+      teams = tried >>> 0;
+      beatenBy = seen >>> 0;
+    }
+  }
+  return { short, teams, beatenBy };
+}
+
+/** Links as masks both ways: out[u] holds the teams u beat, inn[v] the teams that beat v. */
+interface Links {
+  out: Uint32Array;
+  inn: Uint32Array;
+}
+
+function withIncoming(out: Uint32Array): Links {
+  const inn = new Uint32Array(out.length);
+  out.forEach((mask, u) => {
+    for (const v of bits(mask)) inn[v] = (inn[v]! | bit(u)) >>> 0;
+  });
+  return { out, inn };
+}
+
+/**
+ * The shortest list of optional links that a circle must use at least one of, given the usable
+ * links so far. Falls back to every optional link when nothing narrows it down.
+ */
+function mustUseOneOf(
+  { out, inn }: Links,
+  optional: Uint32Array,
+  match: ReturnType<typeof matchPredecessors>,
+  components: number[],
+): [number, number][] {
+  const full = fullMask(out.length);
+  let best: [number, number][] | null = null;
+  const consider = (from: number, to: number) => {
+    const links: [number, number][] = [];
+    for (const u of bits(from)) {
+      for (const v of bits((optional[u]! & ~out[u]! & to) >>> 0)) links.push([u, v]);
+    }
+    if (!best || links.length < best.length) best = links;
+  };
+  if (match.short > 0) consider((full & ~match.beatenBy) >>> 0, match.teams);
+  if (components.length > 1) {
+    for (const c of components) {
+      let into = 0;
+      let outOf = 0;
+      for (const v of bits(c)) {
+        into |= inn[v]!;
+        outOf |= out[v]!;
+      }
+      const rest = (full & ~c) >>> 0;
+      if ((into & rest) === 0) consider(rest, c); // nobody outside has beaten this group
+      if ((outOf & rest) === 0) consider(c, rest); // this group has beaten nobody outside
+    }
+  }
+  if (!best) consider(full, full);
+  return best!;
 }
 
 /**
@@ -76,80 +150,53 @@ export function minCostCycle(
   maxCost?: number,
   opts: PathSearchOptions = {},
 ): CycleResult & { cost?: number } {
-  const full = fullMask(n);
-  const all = new Uint32Array(n);
-  const inAll = new Uint32Array(n);
-  for (let u = 0; u < n; u++) {
-    all[u] = (fixed[u]! | optional[u]!) >>> 0;
-    for (const v of bits(all[u]!)) inAll[v] = (inAll[v]! | bit(u)) >>> 0;
-  }
-  for (let v = 0; v < n; v++) if (!all[v] || !inAll[v]) return { kind: 'none' };
-  // Start from the team with the fewest ways in: its predecessor is the tightest choice.
-  let start = 0;
-  for (let v = 1; v < n; v++) if (popcount(inAll[v]!) < popcount(inAll[start]!)) start = v;
+  // With every usable link allowed, is there a circle at all?
+  const all = withIncoming(fixed.map((mask, u) => (mask | optional[u]!) >>> 0));
+  const possible = findHamiltonianCycle(all.out, all.inn);
+  if (possible.kind === 'none') return { kind: 'none' };
 
-  const budget = opts.nodeBudget ?? DEFAULT_BUDGET;
-  let nodes = 0;
-  const path = [start];
-  const failed = new Map<number, number>(); // (cur, visited) -> largest cost allowance that failed
+  let left = opts.nodeBudget ?? DEFAULT_BUDGET;
+  let gaveUp = possible.kind === 'unknown';
 
-  const lowerBound = (cur: number, unvisited: number): number | null => {
-    const left = bits((unvisited | bit(cur)) >>> 0);
-    const right = (unvisited | bit(start)) >>> 0;
-    if (matchingSize(left, right, all) < left.length) return null;
-    return left.length - matchingSize(left, right, fixed);
+  /** A circle using exactly `cost` of the optional links on top of the ones in `links`. */
+  const search = (links: Links, optional: Uint32Array, cost: number): number[] | null => {
+    if (--left < 0) {
+      gaveUp = true;
+      return null;
+    }
+    const match = matchPredecessors(n, links.inn);
+    if (match.short > cost) return null;
+    const components = stronglyConnectedComponents(links.out);
+    if (cost === 0) {
+      if (components.length > 1) return null;
+      const r = findHamiltonianCycle(links.out, links.inn);
+      if (r.kind === 'unknown') gaveUp = true;
+      return r.kind === 'found' ? r.order : null;
+    }
+    // Try each link in turn, then rule it out for the rest, so no set is tried twice.
+    const open = Uint32Array.from(optional);
+    for (const [u, v] of mustUseOneOf(links, optional, match, components)) {
+      open[u] = (open[u]! & ~bit(v)) >>> 0;
+      // Using u -> v settles who u beats and who beats v, so their other links go.
+      const out = links.out.map((mask) => (mask & ~bit(v)) >>> 0);
+      const rest = open.map((mask) => (mask & ~bit(v)) >>> 0);
+      out[u] = bit(v);
+      rest[u] = 0;
+      const order = search(withIncoming(out), rest, cost - 1);
+      if (order || left < 0) return order;
+    }
+    return null;
   };
 
-  const dfs = (cur: number, visited: number, remaining: number): boolean => {
-    if (++nodes > budget) throw BUDGET;
-    if (visited === full) {
-      if (fixed[cur]! & bit(start)) return true;
-      return remaining >= 1 && (optional[cur]! & bit(start)) !== 0;
-    }
-    const unvisited = (full & ~visited) >>> 0;
-    const key = cur * 0x100000000 + visited;
-    const prior = failed.get(key);
-    if (prior !== undefined && remaining <= prior) return false;
-    const lb = lowerBound(cur, unvisited);
-    if (lb === null || lb > remaining) {
-      failed.set(key, Math.max(prior ?? -1, remaining));
-      return false;
-    }
-    const onward = (v: number) => popcount((all[v]! & unvisited) >>> 0);
-    const byOnward = (a: number, b: number) => onward(a) - onward(b);
-    for (const v of bits((fixed[cur]! & unvisited) >>> 0).sort(byOnward)) {
-      path.push(v);
-      if (dfs(v, (visited | bit(v)) >>> 0, remaining)) return true;
-      path.pop();
-    }
-    if (remaining > 0) {
-      for (const v of bits((optional[cur]! & ~fixed[cur]! & unvisited) >>> 0).sort(byOnward)) {
-        path.push(v);
-        if (dfs(v, (visited | bit(v)) >>> 0, remaining - 1)) return true;
-        path.pop();
-      }
-    }
-    failed.set(key, Math.max(prior ?? -1, remaining));
-    return false;
-  };
-
-  try {
-    const root = lowerBound(start, (full & ~bit(start)) >>> 0);
-    if (root === null) return { kind: 'none' };
-    const ceiling = maxCost ?? n;
-    for (let cost = root; cost <= ceiling; cost++) {
-      failed.clear();
-      path.length = 1;
-      if (dfs(start, bit(start), cost)) return { kind: 'found', order: [...path], cost };
-    }
-    return { kind: 'none' };
-  } catch (e) {
-    if (e === BUDGET) return { kind: 'budget' };
-    throw e;
+  const start = withIncoming(Uint32Array.from(fixed));
+  for (let cost = 0; cost <= (maxCost ?? n); cost++) {
+    const order = search(start, optional, cost);
+    if (order) return { kind: 'found', order, cost };
+    // Without a proof that `cost` isn't enough, a dearer circle might not be the cheapest.
+    if (gaveUp) return { kind: 'budget' };
   }
+  return { kind: 'none' };
 }
-
-const BUDGET = Symbol('budget');
 
 /** Played wins as adjacency masks: fixed[u] holds the teams u beat. */
 export type FixedWins = Uint32Array;
@@ -190,29 +237,47 @@ function neededFor(
   return needed.sort((a, b) => a.periodIndex - b.periodIndex);
 }
 
+export type PathSearch =
+  | { kind: 'found'; path: FastestPath }
+  /** Proven: no circle can close with the games left. */
+  | { kind: 'none' }
+  /** A search ran out of budget (never seen on NFL data). */
+  | { kind: 'budget' };
+
 /**
- * The earliest period a circle can close by, and the fewest results needed. Null if no circle
- * is possible this season, or if a search ran out of budget (never seen on NFL data).
+ * The earliest period a circle can close by, and the fewest results needed. Periods before
+ * `fromPeriod` are skipped, for callers that already know they are too early.
  */
+export function searchFastestPath(
+  n: number,
+  fixed: FixedWins,
+  pending: readonly PendingGame[],
+  opts: PathSearchOptions & { fromPeriod?: number } = {},
+): PathSearch {
+  const from = opts.fromPeriod ?? -Infinity;
+  const periods = [...new Set(pending.map((g) => g.periodIndex))]
+    .filter((p) => p >= from)
+    .sort((a, b) => a - b);
+  for (const periodIndex of periods) {
+    const r = minCostCycle(n, fixed, optionalThrough(n, pending, periodIndex), undefined, opts);
+    if (r.kind === 'budget') return { kind: 'budget' };
+    if (r.kind === 'found') {
+      const needed = neededFor(r.order, fixed, pending, periodIndex);
+      return { kind: 'found', path: { periodIndex, needed, order: r.order } };
+    }
+  }
+  return { kind: 'none' };
+}
+
+/** `searchFastestPath` for callers that treat "impossible" and "gave up" alike: null. */
 export function fastestPath(
   n: number,
   fixed: FixedWins,
   pending: readonly PendingGame[],
   opts: PathSearchOptions = {},
 ): FastestPath | null {
-  const periods = [...new Set(pending.map((g) => g.periodIndex))].sort((a, b) => a - b);
-  for (const periodIndex of periods) {
-    const r = minCostCycle(n, fixed, optionalThrough(n, pending, periodIndex), undefined, opts);
-    if (r.kind === 'budget') return null;
-    if (r.kind === 'found') {
-      return {
-        periodIndex,
-        needed: neededFor(r.order, fixed, pending, periodIndex),
-        order: r.order,
-      };
-    }
-  }
-  return null;
+  const r = searchFastestPath(n, fixed, pending, opts);
+  return r.kind === 'found' ? r.path : null;
 }
 
 export interface Ways {

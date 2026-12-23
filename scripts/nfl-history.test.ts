@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   analyzeSeason,
   closingGame,
+  gamesAwayByPeriod,
   isValidCircle,
   NFL,
   parseSeasonData,
@@ -106,6 +107,25 @@ describe.skipIf(!existsSync(join(dataDir, '1999.json')))(
         expect(new Set(circles).size).toBeLessThanOrEqual(1);
       });
     }
+
+    it('games away is proven for every week and reaches 0 exactly when the circle closes', () => {
+      for (const [season, week] of Object.entries(CLOSED_WEEK)) {
+        const indexes = analyze(Number(season)).periods.map((p) => p.periodIndex);
+        const away = [...gamesAwayByPeriod(load(Number(season)), NFL.defaultGameTypes, indexes)];
+        expect(away, season).toHaveLength(indexes.length);
+        expect(away, season).not.toContain('unknown');
+        expect(indexes[away.indexOf(0)] ?? null, season).toBe(week);
+        // Impossible is only ever said of a season that never closed.
+        if (week !== null) expect(away, season).not.toContain('impossible');
+        else expect(away.at(-1), season).toBe('impossible');
+      }
+    });
+
+    it('counts 2025 down to the close', () => {
+      const indexes = analyze(2025).periods.map((p) => p.periodIndex);
+      const away = [...gamesAwayByPeriod(load(2025), NFL.defaultGameTypes, indexes)];
+      expect(away.slice(0, 8)).toEqual([20, 18, 16, 8, 3, 3, 1, 0]);
+    });
 
     it.each(Object.entries(CLOSING_GAME))('%s: closed by %s', (season, gameId) => {
       const { periods, closedAt } = analyze(Number(season));
