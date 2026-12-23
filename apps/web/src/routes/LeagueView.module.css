@@ -128,6 +128,24 @@
   letter-spacing: 0.08em;
 }
 
+/* Phones: seasons like "2026-27" need the room, and where it still runs out the name wraps. */
+@media (max-width: 599px) {
+  .title {
+    white-space: normal;
+  }
+
+  .leaguePicker select,
+  .seasonPicker select {
+    padding: 0 23px 0 9px;
+    letter-spacing: 0.02em;
+  }
+
+  .leaguePicker::after,
+  .seasonPicker::after {
+    right: 9px;
+  }
+}
+
 /* Optional game types (PLL playoffs, Championship Series): small switches under the status. */
 .toggles {
   display: flex;

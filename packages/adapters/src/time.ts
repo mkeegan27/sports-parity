@@ -27,3 +27,17 @@ export function zonedToIso(date: string, time: string, timeZone: string): string
   const off = `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
   return `${date}T${hh.padStart(2, '0')}:${mm.padStart(2, '0')}:00${off}`;
 }
+
+const EASTERN = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+/** The US Eastern calendar day as a UTC-midnight Date, for day arithmetic and labels. */
+export function easternDay(iso: string): Date {
+  const parts = Object.fromEntries(
+    EASTERN.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
+  );
+  return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+}

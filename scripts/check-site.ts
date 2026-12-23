@@ -9,7 +9,7 @@ import '@sports-parity/core/english-errors';
 import { parseSeasonData, type SeasonData } from '@sports-parity/core';
 
 const SITE = 'https://parity.mikekeegan.com';
-const LEAGUES = ['nfl', 'pll'];
+const LEAGUES = ['nfl', 'nba', 'wnba', 'pll'];
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

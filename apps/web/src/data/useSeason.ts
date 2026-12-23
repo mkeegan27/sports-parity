@@ -14,7 +14,10 @@ export interface SeasonIndexEntry {
   completed: number;
 }
 
-type Loadable<T> = { state: 'loading' } | { state: 'error'; error: string; retry: () => void } | { state: 'ready'; value: T };
+type Loadable<T> =
+  | { state: 'loading' }
+  | { state: 'error'; error: string; retry: () => void }
+  | { state: 'ready'; value: T };
 
 async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url);
@@ -69,9 +72,14 @@ export function useSeason(
       setLoaded(null);
       setAttempt((n) => n + 1);
     };
-    const url = version ? `/data/${key}.json?v=${encodeURIComponent(version)}` : `/data/${key}.json`;
+    const url = version
+      ? `/data/${key}.json?v=${encodeURIComponent(version)}`
+      : `/data/${key}.json`;
     getJson(url)
-      .then((json) => live && setLoaded({ key, result: { state: 'ready', value: parseSeasonData(json) } }))
+      .then(
+        (json) =>
+          live && setLoaded({ key, result: { state: 'ready', value: parseSeasonData(json) } }),
+      )
       .catch(
         (e: unknown) =>
           live &&
@@ -86,7 +94,8 @@ export function useSeason(
     };
   }, [key, version, attempt]);
   return useMemo(() => {
-    const data: Loadable<SeasonData> = loaded && loaded.key === key ? loaded.result : { state: 'loading' };
+    const data: Loadable<SeasonData> =
+      loaded && loaded.key === key ? loaded.result : { state: 'loading' };
     if (data.state !== 'ready') return data;
     const analysis = analyzeSeason(data.value, { gameTypes });
     return { state: 'ready', value: { data: data.value, analysis } };

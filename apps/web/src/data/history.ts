@@ -87,8 +87,7 @@ export const listText = (items: readonly string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
 /** "week 12" in the NFL; the PLL's are "weekend 5", since its weeks go by dates. */
-export const stepText = (leagueId: string, step: number): string =>
-  `${stepName(leagueId)} ${step}`;
+export const stepText = (leagueId: string, step: number): string => `${stepName(leagueId)} ${step}`;
 export const stepName = (leagueId: string): string => (leagueId === 'pll' ? 'weekend' : 'week');
 
 /** Word joiners around the dash keep a score or record like "23–20" on one line. */

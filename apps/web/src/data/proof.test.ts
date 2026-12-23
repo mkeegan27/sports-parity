@@ -3,33 +3,29 @@ import { describe, expect, it } from 'vitest';
 import { boldestClaim, recordText, shareText, whyNoProof, winScore } from './proof';
 
 const NAMES = ['Dolphins', 'Jets', '49ers', 'Rams'];
-const teams = NAMES.map(
-  (nickname): SeasonTeam => ({
-    franchiseId: nickname,
-    abbr: nickname.slice(0, 3),
-    name: nickname,
-    nickname,
-    colors: { primary: '#000000', secondary: '#ffffff' },
-    groups: [],
-  }),
-);
+const teams = NAMES.map((nickname): SeasonTeam => ({
+  franchiseId: nickname,
+  abbr: nickname.slice(0, 3),
+  name: nickname,
+  nickname,
+  colors: { primary: '#000000', secondary: '#ffffff' },
+  groups: [],
+}));
 
 const season = (...results: [string, string, number, number, Partial<Game>?][]) => {
-  const games = results.map(
-    ([home, away, h, a, extra], i): Game => ({
-      id: `${i}`,
-      gameType: 'regular',
-      period: { index: 1, label: 'Week 1' },
-      scheduledAt: '2026-09-10T20:20:00-04:00',
-      status: 'final',
-      home,
-      away,
-      neutralSite: false,
-      score: { home: h, away: a },
-      sourceIds: {},
-      ...extra,
-    }),
-  );
+  const games = results.map(([home, away, h, a, extra], i): Game => ({
+    id: `${i}`,
+    gameType: 'regular',
+    period: { index: 1, label: 'Week 1' },
+    scheduledAt: '2026-09-10T20:20:00-04:00',
+    status: 'final',
+    home,
+    away,
+    neutralSite: false,
+    score: { home: h, away: a },
+    sourceIds: {},
+    ...extra,
+  }));
   return {
     graph: buildWinGraph(NAMES, games, { gameTypes: ['regular'] }),
     games: new Map(games.map((g) => [g.id, g])),

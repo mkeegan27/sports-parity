@@ -10,10 +10,12 @@ import { join } from 'node:path';
 import {
   bit,
   findHamiltonianCycle,
+  NBA,
   NFL,
   parseSeasonData,
   PLL,
   stronglyConnectedComponents,
+  WNBA,
   type CoinFlips,
 } from '@sports-parity/core';
 import { COIN_FLIPS } from './history';
@@ -66,7 +68,7 @@ function hasCircle(n: number, wins: readonly Win[], random: () => number): boole
 }
 
 const results: Record<string, CoinFlips> = {};
-for (const league of [NFL, PLL]) {
+for (const league of [NFL, PLL, NBA, WNBA]) {
   const dir = join(import.meta.dirname, '../apps/web/public/data', league.id);
   const read = async (file: string): Promise<unknown> =>
     JSON.parse(await readFile(join(dir, `${file}.json`), 'utf8'));

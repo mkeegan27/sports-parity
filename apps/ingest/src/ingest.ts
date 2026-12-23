@@ -22,10 +22,13 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** A game counts as live from kickoff until it's final, or until this long after kickoff. */
 export const GAME_WINDOW = 6 * HOUR;
-/** Outside game windows, the whole current week is re-checked this often. */
+/** Outside game windows, the current slate and any missed games are re-checked this often. */
 export const SWEEP_EVERY = 3 * HOUR;
 /** Sweeps only run in season: with a game within this long of now. */
 export const IN_SEASON = 10 * 24 * HOUR;
+
+/** A sweep looks up at most this many past days that still have games without a result. */
+const CATCH_UP_DAYS = 4;
 
 export type IngestResult =
   | { kind: 'idle'; season: string }
@@ -40,7 +43,9 @@ export type IngestResult =
 
 /**
  * What to fetch now: the days of games inside their window (every run), or the current slate
- * (every few hours otherwise, in season only), or nothing.
+ * (every few hours otherwise, in season only), or nothing. The slate comes with the latest days
+ * that still have games without a result: ones played between the baseline's last update and the
+ * site going live, or while ESPN was down.
  */
 export function plan(
   season: SeasonData,
@@ -50,16 +55,21 @@ export function plan(
 ): { mode: 'live' | 'sweep'; urls: string[] } | null {
   const t = now.getTime();
   const days = new Set<string>();
+  const missed = new Set<string>();
   for (const g of season.games) {
     const kickoff = Date.parse(g.scheduledAt);
     const inWindow = g.status === 'scheduled' && kickoff <= t && t - kickoff < GAME_WINDOW;
     if (g.status === 'in_progress' || inWindow) days.add(espnDate(new Date(kickoff)));
+    else if (g.status === 'scheduled' && kickoff <= t) missed.add(espnDate(new Date(kickoff)));
   }
   if (days.size > 0)
     return { mode: 'live', urls: [...days].sort().map((d) => league.scoreboard(d)) };
   const inSeason = season.games.some((g) => Math.abs(Date.parse(g.scheduledAt) - t) < IN_SEASON);
   const swept = state.sweptAt ? Date.parse(state.sweptAt) : -Infinity;
-  if (inSeason && t - swept >= SWEEP_EVERY) return { mode: 'sweep', urls: [league.scoreboard()] };
+  if (inSeason && t - swept >= SWEEP_EVERY) {
+    const catchUp = [...missed].sort().slice(-CATCH_UP_DAYS);
+    return { mode: 'sweep', urls: [undefined, ...catchUp].map((d) => league.scoreboard(d)) };
+  }
   return null;
 }
 

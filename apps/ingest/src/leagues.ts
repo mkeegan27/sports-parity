@@ -1,6 +1,7 @@
 import {
   espnScoreboardUrl,
   franchiseFromEspn,
+  hoopsScoreboardUrl,
   PLL_SCOREBOARD,
   pllDayUrl,
   pllFranchiseId,
@@ -21,4 +22,19 @@ export const LIVE_LEAGUES: readonly LiveLeague[] = [
     scoreboard: (date) => (date ? pllDayUrl(date) : PLL_SCOREBOARD),
     teamOf: pllFranchiseId,
   },
+  // Both leagues' franchise IDs are ESPN's own abbreviations.
+  { id: 'nba', scoreboard: (date) => hoopsScoreboardUrl('nba', date), teamOf: (abbr) => abbr },
+  { id: 'wnba', scoreboard: (date) => hoopsScoreboardUrl('wnba', date), teamOf: (abbr) => abbr },
 ];
+
+/** Each league is checked this often. */
+const EVERY_MINUTES = 5;
+
+/**
+ * The leagues to check in this minute's run. They take turns, because a run on Cloudflare's free
+ * plan gets 10 ms of CPU and an NBA season alone takes a few of them.
+ */
+export function leaguesDue(now: Date): LiveLeague[] {
+  const turn = Math.floor(now.getTime() / 60_000) % EVERY_MINUTES;
+  return LIVE_LEAGUES.filter((_, i) => i % EVERY_MINUTES === turn);
+}

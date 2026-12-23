@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { espnEvent } from '../../../packages/adapters/src/espn/fixtures';
 import type { Env } from './env';
 import { runIngest, SWEEP_EVERY } from './ingest';
+import { leaguesDue, LIVE_LEAGUES } from './leagues';
 import { clearMemo, serveData } from './serve';
 import { stateKey, type LiveState } from './state';
 
@@ -175,6 +176,31 @@ describe('runIngest', () => {
     });
   });
 
+  it('looks up past days that still have games without a result when it sweeps', async () => {
+    const { env, kv } = fakeEnv();
+    const espn = fakeEspn({
+      events: [
+        espnEvent({
+          id: '1',
+          home: ['NYG', 17],
+          away: ['WSH', 20],
+          name: 'STATUS_FINAL',
+          state: 'post',
+          completed: true,
+          period: 4,
+        }),
+      ],
+    });
+    // A day and a half after Thursday's game, which nothing has reported on.
+    await runIngest(env, new Date('2026-11-14T12:00:00Z'), espn.fetchText);
+    const slate = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
+    expect(espn.urls).toEqual([slate, `${slate}?dates=20261112`]);
+    expect(state(kv).updates['1']).toMatchObject({ status: 'final' });
+    // With its result in, the next sweep has nothing to catch up on.
+    await runIngest(env, new Date('2026-11-14T16:00:00Z'), espn.fetchText);
+    expect(espn.urls.slice(2)).toEqual([slate]);
+  });
+
   it('stays idle out of season (no game within ten days)', async () => {
     const { env, kv } = fakeEnv();
     const espn = fakeEspn({ events: [] });
@@ -194,6 +220,18 @@ describe('runIngest', () => {
     );
     expect(kv.size).toBe(0);
   });
+});
+
+it('gives every league one turn in any five minutes, never two at once', () => {
+  const start = Date.parse('2026-12-23T12:03:00Z');
+  const turns = [0, 1, 2, 3, 4].map((m) => leaguesDue(new Date(start + m * 60_000)));
+  expect(Math.max(...turns.map((t) => t.length))).toBe(1);
+  expect(
+    turns
+      .flat()
+      .map((l) => l.id)
+      .sort(),
+  ).toEqual(LIVE_LEAGUES.map((l) => l.id).sort());
 });
 
 describe('serveData', () => {

@@ -167,3 +167,16 @@
     gap: 72px;
   }
 }
+
+/* Phones: the leagues get a row of their own under the name. */
+@media (max-width: 599px) {
+  .header {
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+
+  .leagues {
+    flex-basis: 100%;
+    margin-left: -8px;
+  }
+}

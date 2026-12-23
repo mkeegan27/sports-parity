@@ -133,13 +133,17 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
               ? 'It has never closed twice'
               : twice.length <= closed.length / 4
                 ? 'Closing twice is rare'
-                : 'Sometimes it closes twice'}
+                : twice.length <= closed.length / 2
+                  ? 'Sometimes it closes twice'
+                  : 'It usually closes again'}
           </h2>
           <p>
             Start over after the closing game, and a second circle has{' '}
             {twice.length === 0
               ? 'yet to form before a season ran out.'
-              : `formed in ${twice.length === 1 ? 'one season' : `${twice.length} seasons`}: ${listText(twice.map((s) => s.season))}.`}
+              : twice.length > closed.length / 2
+                ? `formed in ${twice.length} of ${closed.length} seasons.`
+                : `formed in ${twice.length === 1 ? 'one season' : `${twice.length} seasons`}: ${listText(twice.map((s) => s.season))}.`}
           </p>
         </div>
         <div>
