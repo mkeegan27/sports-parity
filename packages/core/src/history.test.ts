@@ -39,7 +39,11 @@ describe('seasonHistory', () => {
       season: '2025',
       outcome: 'closed',
       // Third week played, though the league numbers it 6.
-      closed: { step: 3, label: 'Week 6', game: { winner: 'Cs', loser: 'As', score: [21, 7] } },
+      closed: {
+        step: 3,
+        label: 'Week 6',
+        game: { winner: 'Cs', winnerId: 'C', loser: 'As', score: [21, 7] },
+      },
       holdouts: [
         { franchiseId: 'C', nickname: 'Cs', why: 'winless', record: '0–1' },
         { franchiseId: 'A', nickname: 'As', why: 'unbeaten', record: '1–0' },

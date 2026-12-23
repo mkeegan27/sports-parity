@@ -10,7 +10,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  // Without a GPU, the ring's first draw can take several seconds on a busy CI runner.
+  // Without a GPU, the ring's first draw can take several seconds on a busy CI runner, and the
+  // ring keeps moving after that, so everything else on the page is slower there too.
+  timeout: process.env.CI ? 60_000 : 30_000,
   expect: { timeout: 15_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,

@@ -16,6 +16,8 @@ export interface LeagueConfig {
   optionalGameTypes?: { type: GameType; label: string }[];
   /** Set when seasons are only added once played, so there are no live results to look for. */
   resultsOnly?: true;
+  /** Whether the site works out the odds of the circle closing (see closingOdds.ts). */
+  closingOdds?: boolean;
   /** Upper bound on teams; graph code supports at most 32. */
   maxTeams: number;
 }

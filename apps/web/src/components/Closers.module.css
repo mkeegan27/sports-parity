@@ -1,0 +1,69 @@
+/* A cell per team, like a collection: lit in its own color, or an empty ring still to fill. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 20px 16px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+
+.disc {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px dashed var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text-muted);
+  font-weight: 800;
+  font-size: 13px;
+}
+
+li[data-closed] .disc {
+  border: 2px solid var(--color-text);
+}
+
+.name {
+  align-self: end;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+li[data-closed] .name {
+  color: var(--color-text);
+}
+
+.seasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-self: start;
+  color: var(--color-text-muted);
+  font-size: 15px;
+}
+
+.seasons a {
+  min-height: 24px;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 599px) {
+  .board {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 12px;
+  }
+}

@@ -5,7 +5,7 @@ test('the season page leads to the all-time stats, and a ring leads to its seaso
   page,
 }) => {
   await openRing(page);
-  await page.getByRole('link', { name: /^(All-time stats|Stats)$/ }).click();
+  await page.getByRole('link', { name: 'All-time stats' }).click();
   await expect(page).toHaveURL(/\/nfl\/stats$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     /closed in \d+ of \d+ NFL seasons, usually around week \d+/,
@@ -21,6 +21,25 @@ test('a season that never closed says who held it open', async ({ page }) => {
   await expect(row).toContainText('Patriots');
 });
 
+test('the all-time stats show who has closed the circle, and the least likely closings', async ({
+  page,
+}) => {
+  await page.goto('/nfl/stats');
+  await expect(
+    page.getByRole('heading', { name: /^\d+ of 32 teams have closed the circle$/ }),
+  ).toBeVisible();
+  const shots = page.getByRole('list').filter({ hasText: /^\d+%/ });
+  await expect(shots.getByRole('listitem').first()).toContainText('Colts beat Titans');
+  const jets = page.getByRole('listitem').filter({ hasText: /^NYJJets/ });
+  await jets.getByRole('link', { name: '2020' }).click();
+  await expect(page).toHaveURL(/\/nfl\/2020\/week-15$/);
+});
+
+test('a past week gives the odds as they stood', async ({ page }) => {
+  await openRing(page, '/nfl/2025/week-7');
+  await expect(page.getByText(/\d+% chance to close in Week 8\./)).toBeVisible();
+});
+
 test('each league has its own stats', async ({ page }) => {
   await page.goto('/nfl/stats');
   await page.getByRole('link', { name: 'PLL' }).click();
@@ -32,7 +51,10 @@ test('NBA stats lead to the season the Warriors held open', async ({ page }) => 
   await page.goto('/nba/stats');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('NBA seasons');
   await expect(page.getByRole('heading', { name: 'It usually closes again' })).toBeVisible();
-  await page.getByRole('link', { name: '2015-16', exact: true }).click();
+  await page
+    .getByRole('table', { name: 'Every season' })
+    .getByRole('link', { name: '2015-16' })
+    .click();
   await expect(page).toHaveURL(/\/nba\/2015-16\/week-7$/);
   await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'ready');
   await expect(page.getByText('Closed Week 7.')).toBeVisible();

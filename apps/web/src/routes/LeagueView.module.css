@@ -9,6 +9,9 @@
 }
 
 .header {
+  /* Above the reel, whose clipped-off cards sit behind these links. */
+  position: relative;
+  z-index: 1;
   padding: 14px 16px 6px;
 }
 
@@ -49,16 +52,49 @@
   transform: skewX(-14deg);
 }
 
+/* The pitch, and the way to the other pages: beside it where there's room, else under it. */
+.introRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-top: 2px;
+}
+
+.nav {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.nav a:hover {
+  text-decoration-thickness: 3px;
+}
+
 /* The one-line pitch, with a quiet link home. */
 .tagline {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--color-text-muted);
   font-size: 15px;
   line-height: 1.35;
 }
 
 .byline {
-  color: inherit;
+  color: var(--color-text-muted);
+  font-size: 15px;
   text-decoration: underline;
   text-decoration-color: var(--color-border);
   text-underline-offset: 3px;
@@ -68,6 +104,23 @@
 .byline:hover {
   color: var(--color-text);
   text-decoration-color: currentColor;
+}
+
+/* Phones: the pitch, then the links with the byline across from them. */
+@media (max-width: 899px) {
+  .tagline {
+    flex-basis: 100%;
+    margin-top: 6px;
+  }
+
+  .nav {
+    margin-left: 0;
+  }
+
+  .byline {
+    order: 1;
+    margin-left: auto;
+  }
 }
 
 /* League and season as one score bug: "NFL ⌄ | 2026 ⌄". */
@@ -187,7 +240,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  margin-top: 12px;
+  margin-top: 4px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   --tag: var(--color-text);
@@ -241,23 +294,9 @@
   line-height: 1.2;
 }
 
-/* To "Prove it"; the hint shows where there's room for it. */
-.prove {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  color: var(--color-text);
-  font-weight: 700;
-  font-size: 15px;
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-
-.prove:hover {
-  background: var(--color-surface-raised);
+/* The odds, after what's holding the circle up. */
+.chance {
+  color: var(--color-accent);
 }
 
 .proveHint {
@@ -270,31 +309,6 @@
   }
 }
 
-.statsShort {
-  display: none;
-}
-
-/* Phones: beside the headline, where there's room, so the ring keeps its height. */
-@media (max-width: 599px) {
-  .headline {
-    order: -2;
-  }
-
-  .stats {
-    order: -1;
-    min-height: 0;
-    margin-left: auto;
-  }
-
-  .statsLong {
-    display: none;
-  }
-
-  .statsShort {
-    display: inline;
-  }
-}
-
 .fresh {
   padding: 8px 14px;
   border-left: 1px solid var(--color-border);
@@ -302,9 +316,17 @@
 
 @media (max-width: 599px) {
   .fresh {
-    flex-basis: 100%;
+    order: -1;
+    margin-left: auto;
     border-left: 0;
-    border-top: 1px solid var(--color-border);
+  }
+
+  .headline {
+    order: -2;
+  }
+
+  .detail {
+    padding-top: 0;
   }
 }
 

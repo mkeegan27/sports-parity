@@ -73,13 +73,47 @@ export function closedShare(stats: AllTimeStats, steps: number): number[] {
   );
 }
 
+/** The closings that were least likely going into their week, where the odds are known. */
+export function longestShots(stats: AllTimeStats, count: number): ClosedSeason[] {
+  return stats.closed
+    .filter((s) => s.closed.chance !== undefined)
+    .sort((a, b) => a.closed.chance! - b.closed.chance!)
+    .slice(0, count);
+}
+
+export type Team = LeagueHistory['teams'][number];
+
+/** Every current team and the seasons whose circle it closed, most first, then by name. */
+export function closers(
+  stats: AllTimeStats,
+  teams: readonly Team[],
+): { team: Team; seasons: string[] }[] {
+  return teams
+    .map((team) => ({
+      team,
+      seasons: stats.closed
+        .filter((s) => s.closed.game?.winnerId === team.franchiseId)
+        .map((s) => s.season),
+    }))
+    .sort(
+      (a, b) =>
+        b.seasons.length - a.seasons.length || a.team.nickname.localeCompare(b.team.nickname),
+    );
+}
+
 /** The history with one season's row replaced (or added): the current season, from live results. */
 export function withSeason(history: LeagueHistory, row: SeasonHistory | null): LeagueHistory {
   if (!row) return history;
+  const built = history.seasons.find((s) => s.season === row.season)?.closed;
+  // The odds come with the file, so keep them unless the season has closed since.
+  const kept =
+    row.closed && built?.chance !== undefined && built.step === row.closed.step
+      ? { ...row, closed: { ...row.closed, chance: built.chance } }
+      : row;
   const others = history.seasons.filter((s) => s.season !== row.season);
   return {
     ...history,
-    seasons: [...others, row].sort((a, b) => a.season.localeCompare(b.season)),
+    seasons: [...others, kept].sort((a, b) => a.season.localeCompare(b.season)),
   };
 }
 

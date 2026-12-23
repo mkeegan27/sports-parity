@@ -80,6 +80,8 @@ MLB results come from [Retrosheet](https://www.retrosheet.org/), through the [Ch
 
 Each fetch also writes the league's `history.json`, the file behind its all-time stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
 
+The NFL also gets `odds.json`: how likely the circle was to close in each week, going into it. Each week's games are played out 1,000 times, with winners drawn by Elo ratings built only from earlier scores, and the share of tries that closes the circle is the chance. Over the 244 weeks from Week 5 on since 1999, those chances add up to 28 closings, and 25 happened. Past weeks are worked out ahead of time by `pnpm data:odds` and committed in `data/closing-odds.json`; the season being played is worked out in the browser from its latest results.
+
 Current-season results come from ESPN's public scoreboard, except for MLB and the WLL. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that the season file records (by day and teams for the NHL), validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
 
 ## License

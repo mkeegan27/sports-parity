@@ -7,5 +7,6 @@ export const NFL: LeagueConfig = {
   groupLabels: ['Conference', 'Division'],
   tiesPossible: true,
   defaultGameTypes: ['regular'],
+  closingOdds: true,
   maxTeams: 32,
 };

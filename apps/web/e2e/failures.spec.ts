@@ -14,7 +14,10 @@ test('a tab left open across a deploy reloads into the page it was going to', as
   );
   await openRing(page);
   page.on('domcontentloaded', () => (reloaded = true));
-  await page.getByRole('link', { name: /Prove it/ }).click();
+  await page
+    .getByRole('navigation', { name: 'More' })
+    .getByRole('link', { name: 'Prove it' })
+    .click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('are better than the');
   await expect(page).toHaveURL(/\/prove/);
   expect(reloaded).toBe(true);
@@ -23,7 +26,10 @@ test('a tab left open across a deploy reloads into the page it was going to', as
 test('a page whose code never loads says so instead of going blank', async ({ page }) => {
   await page.route(/\/assets\/ProveView-.*\.js/, (route) => route.abort());
   await openRing(page);
-  await page.getByRole('link', { name: /Prove it/ }).click();
+  await page
+    .getByRole('navigation', { name: 'More' })
+    .getByRole('link', { name: 'Prove it' })
+    .click();
   await expect(page.getByRole('heading', { name: /didn’t load/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await page.getByRole('link', { name: 'Current season' }).click();
