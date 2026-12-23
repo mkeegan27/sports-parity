@@ -22,7 +22,8 @@ function countdown(away: GamesAway | undefined): string | null {
 /**
  * Plain-language status for the banner (and the ring's text alternative). The headline is how
  * many results the earliest possible close still needs, because the longest chain stalls: it can
- * cover every team for weeks before the circle closes. Until `away` is known, it says less.
+ * cover every team for weeks before the circle closes. Until `away` is known, it says less, and
+ * if the search gave up it says so, so that never reads as "no circle is possible".
  */
 export function describeStatus(
   snapshot: Snapshot,
@@ -39,6 +40,8 @@ export function describeStatus(
     };
   }
   const count = countdown(away);
+  const gaveUp =
+    away === 'unknown' ? ' We couldn’t work out how many games away the circle is.' : '';
   const played = (i: number) => {
     const r = snapshot.graph.records[i]!;
     return r.wins + r.losses + r.ties > 0;
@@ -53,20 +56,20 @@ export function describeStatus(
     const said = parts.join(', and ');
     return {
       headline: count ?? 'No circle yet',
-      detail: `${said[0]!.toUpperCase()}${said.slice(1)}.`,
+      detail: `${said[0]!.toUpperCase()}${said.slice(1)}.${gaveUp}`,
       tone: 'blocked',
     };
   }
   if (snapshot.status === 'chain') {
     return {
       headline: count ?? 'Almost there',
-      detail: `All ${n} teams in one chain, not yet a loop.`,
+      detail: `All ${n} teams in one chain, not yet a loop.${gaveUp}`,
       tone: 'progress',
     };
   }
   return {
     headline: count ?? 'No circle yet',
-    detail: `Longest chain: ${snapshot.order.length} of ${n} teams.`,
+    detail: `Longest chain: ${snapshot.order.length} of ${n} teams.${gaveUp}`,
     tone: 'progress',
   };
 }

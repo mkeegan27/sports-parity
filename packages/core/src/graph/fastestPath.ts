@@ -241,7 +241,10 @@ export type PathSearch =
   | { kind: 'found'; path: FastestPath }
   /** Proven: no circle can close with the games left. */
   | { kind: 'none' }
-  /** A search ran out of budget (never seen on NFL data). */
+  /**
+   * A search ran out of budget, which proves nothing either way (never seen on NFL, NBA or WNBA
+   * data).
+   */
   | { kind: 'budget' };
 
 /**
@@ -267,17 +270,6 @@ export function searchFastestPath(
     }
   }
   return { kind: 'none' };
-}
-
-/** `searchFastestPath` for callers that treat "impossible" and "gave up" alike: null. */
-export function fastestPath(
-  n: number,
-  fixed: FixedWins,
-  pending: readonly PendingGame[],
-  opts: PathSearchOptions = {},
-): FastestPath | null {
-  const r = searchFastestPath(n, fixed, pending, opts);
-  return r.kind === 'found' ? r.path : null;
 }
 
 export interface Ways {

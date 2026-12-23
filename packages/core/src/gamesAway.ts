@@ -6,7 +6,7 @@ import type { GameType, SeasonData } from './schema';
 /**
  * How far the league was from a circle at the end of a period: the fewest results still needed
  * for the earliest close possible from there. 0 once a circle exists, 'impossible' when the games
- * left can't make one, 'unknown' if the search gave up (never seen on NFL data).
+ * left can't make one, 'unknown' if the search gave up (never seen on NFL, NBA or WNBA data).
  */
 export type GamesAway = number | 'impossible' | 'unknown';
 

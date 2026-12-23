@@ -1,7 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { bit } from './bitset';
-import { equallyFastWays, fastestPath, minCostCycle, type PendingGame } from './fastestPath';
+import {
+  equallyFastWays,
+  minCostCycle,
+  searchFastestPath,
+  type FastestPath,
+  type PathSearch,
+  type PendingGame,
+} from './fastestPath';
 
 /** Every circle through 0..n-1 that starts at 0. */
 function* circles(n: number): Generator<number[]> {
@@ -80,26 +87,29 @@ function setup({
   return { fixed, pending };
 }
 
-describe('fastestPath', () => {
+function found(result: PathSearch): FastestPath {
+  if (result.kind !== 'found') throw new Error(`Expected a path, got '${result.kind}'`);
+  return result.path;
+}
+
+describe('searchFastestPath', () => {
   it('matches brute force on small leagues: earliest period, then fewest results', () => {
     fc.assert(
       fc.property(league, (l) => {
         const { fixed, pending } = setup(l);
         const want = brute(l.n, fixed, pending);
-        const got = fastestPath(l.n, fixed, pending);
-        if (!want) return got === null;
-        expect(got).not.toBeNull();
-        expect(got!.periodIndex).toBe(want.periodIndex);
-        expect(got!.needed).toHaveLength(want.cost);
+        const result = searchFastestPath(l.n, fixed, pending);
+        if (!want) return result.kind === 'none';
+        const got = found(result);
+        expect(got.periodIndex).toBe(want.periodIndex);
+        expect(got.needed).toHaveLength(want.cost);
         // The circle is real once the needed results are added, and uses games in range.
         const all = Uint32Array.from(fixed);
-        for (const r of got!.needed) {
+        for (const r of got.needed) {
           all[r.winner] = (all[r.winner]! | bit(r.loser)) >>> 0;
-          expect(r.periodIndex).toBeLessThanOrEqual(got!.periodIndex);
+          expect(r.periodIndex).toBeLessThanOrEqual(got.periodIndex);
         }
-        got!.order.forEach((u, i) =>
-          expect(all[u]! & bit(got!.order[(i + 1) % l.n]!)).toBeTruthy(),
-        );
+        got.order.forEach((u, i) => expect(all[u]! & bit(got.order[(i + 1) % l.n]!)).toBeTruthy());
         return true;
       }),
       { numRuns: 300 },
@@ -111,8 +121,8 @@ describe('fastestPath', () => {
       fc.property(league, (l) => {
         const { fixed, pending } = setup(l);
         const want = brute(l.n, fixed, pending);
-        const best = fastestPath(l.n, fixed, pending);
-        if (!want || !best) return true;
+        if (!want) return true;
+        const best = found(searchFastestPath(l.n, fixed, pending));
         const { ways, complete } = equallyFastWays(l.n, fixed, pending, best, 1000);
         expect(complete).toBe(true);
         const keys = ways.map((w) =>
@@ -143,7 +153,7 @@ describe('fastestPath', () => {
       for (let v = u + 1; v < n; v++)
         pending.push({ gameId: `${u}-${v}`, home: u, away: v, periodIndex: 1 });
     const fixed = new Uint32Array(n);
-    const best = fastestPath(n, fixed, pending)!;
+    const best = found(searchFastestPath(n, fixed, pending));
     expect(best.needed).toHaveLength(4);
     const all = equallyFastWays(n, fixed, pending, best, 100);
     expect(all.ways).toHaveLength(6); // 3! circles through 0, each a different set of results
@@ -159,5 +169,19 @@ describe('fastestPath', () => {
     expect(minCostCycle(n, new Uint32Array(n), optional, undefined, { nodeBudget: 3 }).kind).toBe(
       'budget',
     );
+  });
+
+  it('tells giving up from no circle being possible', () => {
+    // Three teams, nothing played. With every pair still to meet there is a circle to find;
+    // with one pair never meeting there is none.
+    const fixed = new Uint32Array(3);
+    const pending: PendingGame[] = [
+      { gameId: 'a', home: 0, away: 1, periodIndex: 1 },
+      { gameId: 'b', home: 1, away: 2, periodIndex: 1 },
+      { gameId: 'c', home: 2, away: 0, periodIndex: 1 },
+    ];
+    expect(searchFastestPath(3, fixed, pending, { nodeBudget: 1 }).kind).toBe('budget');
+    expect(searchFastestPath(3, fixed, pending).kind).toBe('found');
+    expect(searchFastestPath(3, fixed, pending.slice(0, 2)).kind).toBe('none');
   });
 });

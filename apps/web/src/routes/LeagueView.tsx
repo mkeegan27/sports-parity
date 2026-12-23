@@ -248,22 +248,19 @@ export function LeagueView() {
     newestSeason && ready && !ready.analysis.closedAt ? ready.data : null,
     gameTypes,
   );
-  const shownPath =
-    pathState?.path && pathState.path.needed.length > 0 && current === lastIndex ? pathState : null;
+  const path = pathState?.search.kind === 'found' ? pathState.search.path : null;
+  const shownPath = path && path.needed.length > 0 && current === lastIndex ? path : null;
   const preview = useMemo(() => {
-    if (!previewing || !shownPath?.path || !ready) return null;
+    if (!previewing || !shownPath || !ready) return null;
     const overrides = new Map(
-      shownPath.path.needed.map((r) => [r.gameId, ready.data.teams[r.winner]!.franchiseId]),
+      shownPath.needed.map((r) => [r.gameId, ready.data.teams[r.winner]!.franchiseId]),
     );
     const scenario = analyzeSeason(ready.data, { gameTypes, overrides });
     const last = scenario.periods.at(-1);
     return last ? { snapshot: last, reference: scenario.reference } : null;
   }, [previewing, shownPath, ready, gameTypes]);
   const marked = useMemo(
-    () =>
-      shownPath?.path
-        ? [...new Set(shownPath.path.needed.flatMap((r) => [r.winner, r.loser]))]
-        : [],
+    () => (shownPath ? [...new Set(shownPath.needed.flatMap((r) => [r.winner, r.loser]))] : []),
     [shownPath],
   );
   const periodLabels = useMemo(() => {
@@ -276,10 +273,11 @@ export function LeagueView() {
 
   const provePath = `/${league.id}/${season}/prove${search}`;
   const pathView = (variant: 'banner' | 'panel') =>
-    shownPath && ready ? (
+    shownPath && pathState && ready ? (
       <PathBanner
         variant={variant}
-        state={shownPath}
+        path={shownPath}
+        state={pathState}
         teams={ready.data.teams}
         games={gamesById}
         periodLabel={(p) => periodLabels.get(p) ?? `Period ${p}`}
