@@ -50,7 +50,7 @@ export function LeagueView() {
   const index = useSeasonIndex(league?.id ?? 'nfl');
   const navigate = useNavigate();
   const season = params.season ?? (index.state === 'ready' ? index.value[0]?.season : undefined);
-  const latest = useLatest(league?.id ?? 'nfl');
+  const latest = useLatest(league && !league.resultsOnly ? league.id : null);
   const liveSeason = latest !== null && latest.season === season;
   const loaded = useSeason(
     league ?? NFL,

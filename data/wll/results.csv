@@ -1,0 +1,26 @@
+season,date,time,away,away_score,home,home_score,overtime,type,round
+2025,2025-02-11,19:00,MD,13,NY,14,,tournament,Round robin
+2025,2025-02-12,21:00,BOS,15,CAL,16,,tournament,Round robin
+2025,2025-02-13,21:00,MD,13,BOS,18,,tournament,Round robin
+2025,2025-02-14,19:00,CAL,14,NY,16,,tournament,Round robin
+2025,2025-02-15,12:30,MD,13,CAL,11,,tournament,Round robin
+2025,2025-02-15,14:30,NY,18,BOS,20,,tournament,Round robin
+2025,2025-02-16,10:30,CAL,11,NY,18,,tournament,Semifinal
+2025,2025-02-17,11:00,NY,17,BOS,22,,tournament,Championship
+2026,2026-02-27,18:00,NY,11,BOS,10,,tournament,Round robin
+2026,2026-02-28,12:00,CAL,22,BOS,15,,tournament,Round robin
+2026,2026-02-28,14:00,MD,18,NY,12,,tournament,Round robin
+2026,2026-03-01,10:30,CAL,20,MD,11,,tournament,Round robin
+2026,2026-03-05,20:00,NY,16,CAL,11,,tournament,Round robin
+2026,2026-03-06,18:00,BOS,26,MD,19,,tournament,Round robin
+2026,2026-03-07,16:30,BOS,13,NY,16,,tournament,Semifinal
+2026,2026-03-08,11:00,NY,18,CAL,11,,tournament,Championship
+2026,2026-05-16,17:30,NY,17,BOS,12,0,regular,Week 1
+2026,2026-05-29,20:30,CAL,17,MD,18,1,regular,Week 2
+2026,2026-06-06,13:00,BOS,15,CAL,17,0,regular,Week 3
+2026,2026-06-20,18:30,MD,10,NY,12,0,regular,Week 4
+2026,2026-06-27,23:00,NY,9,CAL,16,0,regular,Week 5
+2026,2026-07-11,19:00,MD,16,NY,15,0,regular,Week 6
+2026,2026-07-17,20:30,BOS,17,MD,21,0,regular,Week 7
+2026,2026-08-08,17:30,CAL,21,BOS,9,0,regular,Week 8
+2026,2026-08-15,17:00,MD,16,CAL,13,0,postseason,Championship

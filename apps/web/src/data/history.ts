@@ -89,10 +89,15 @@ export const listText = (items: readonly string[]): string =>
 /** "week 12" in the NFL; the PLL's are "weekend 5", since its weeks go by dates. */
 export const stepText = (leagueId: string, step: number): string =>
   `${stepName(leagueId)} ${step}`;
-export const stepName = (leagueId: string): string => (leagueId === 'pll' ? 'weekend' : 'week');
+const STEP_NAMES: Record<string, string> = { pll: 'weekend', wll: 'game day' };
+export const stepName = (leagueId: string): string => STEP_NAMES[leagueId] ?? 'week';
 
 /** Word joiners around the dash keep a score or record like "23–20" on one line. */
 export const unbroken = (score: string): string => score.replaceAll('–', '\u2060–\u2060');
+
+/** Why a season with nobody winless or unbeaten could never close. */
+export const apartText = (groups: number): string =>
+  `The schedule split the league into ${groups} groups that never played each other`;
 
 /** "the Jets (0–13)", "the Colts (0–13) and Packers (13–0)". */
 export function holdoutsText(holdouts: readonly Holdout[]): string {

@@ -1,6 +1,6 @@
 import { applyUpdates, type GameUpdates, type SeasonData } from '@sports-parity/core';
-import { ESPN_SOURCE } from '@sports-parity/adapters';
 import type { AssetFetcher, KvStore } from './env';
+import { updateSource } from './leagues';
 
 /**
  * What the Worker keeps in KV for a league's current season: the ESPN updates laid over the
@@ -83,4 +83,4 @@ export async function currentSeason(assets: AssetFetcher, league: string): Promi
 }
 
 export const withUpdates = (baseline: SeasonData, state: LiveState | null): SeasonData =>
-  state ? applyUpdates(baseline, ESPN_SOURCE, state.updates) : baseline;
+  state ? applyUpdates(baseline, updateSource(state.league), state.updates) : baseline;

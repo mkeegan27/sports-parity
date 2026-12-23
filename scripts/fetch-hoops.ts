@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import '@sports-parity/core/english-errors';
 import { buildHoopsSeason, hoopsSeasonUrl } from '@sports-parity/adapters';
 import { NBA, parseSeasonData, WNBA } from '@sports-parity/core';
-import { cachedFetch, ROOT, writeIndex, writeSeason, type IndexEntry } from './files';
+import { cachedFetch, fetchSeason, ROOT, writeIndex, writeSeason, type IndexEntry } from './files';
 import { writeHistory } from './history';
 
 const { values, positionals } = parseArgs({
@@ -30,18 +30,11 @@ const league = id === 'nba' ? NBA : WNBA;
 
 const out = values.out ?? join(ROOT, 'apps/web/public/data', id);
 const fetchText = cachedFetch(values.refresh);
-const thisYear = new Date().getFullYear();
-const to = values.to ? Number(values.to) : thisYear + 1;
+const to = values.to ? Number(values.to) : new Date().getFullYear() + 1;
 const index: IndexEntry[] = [];
 for (let season = Number(values.from); season <= to; season++) {
-  let csv: string;
-  try {
-    csv = await fetchText(hoopsSeasonUrl(id, season));
-  } catch (error) {
-    // This year's or next year's file appears once the schedule is out; any other must be there.
-    if (season >= thisYear && String(error).includes(' 404 ')) continue;
-    throw error;
-  }
+  const csv = await fetchSeason(fetchText, hoopsSeasonUrl(id, season), season);
+  if (csv === null) continue;
   const data = parseSeasonData(buildHoopsSeason(id, csv, season, new Date().toISOString()));
   if (data.games.length === 0) continue;
   const entry = await writeSeason(out, data);

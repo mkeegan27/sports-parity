@@ -38,6 +38,27 @@ test('NBA stats lead to the season the Warriors held open', async ({ page }) => 
   await expect(page.getByText('Closed Week 7.')).toBeVisible();
 });
 
+test('a season its schedule kept open says so', async ({ page }) => {
+  await page.goto('/nhl/stats');
+  await expect(
+    page.getByRole('heading', { name: 'Only the schedule has stopped it' }),
+  ).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: '2020-21' });
+  await expect(row).toContainText('4 groups that never played each other');
+});
+
+test('leagues without live results open on their latest season', async ({ page }) => {
+  const polled: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('/latest.json')) polled.push(r.url());
+  });
+  for (const league of ['mlb', 'wll']) {
+    await page.goto(`/${league}`);
+    await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'ready');
+  }
+  expect(polled).toEqual([]);
+});
+
 test('stats that fail to load can be retried', async ({ page, consoleErrors }) => {
   let down = true;
   await page.route('**/history.json', (route) => (down ? route.abort() : route.continue()));
@@ -49,7 +70,7 @@ test('stats that fail to load can be retried', async ({ page, consoleErrors }) =
   consoleErrors.length = 0; // The failed request itself is logged.
 });
 
-for (const league of ['nfl', 'nba']) {
+for (const league of ['nfl', 'nba', 'mlb', 'wll']) {
   test(`the ${league} all-time stats fit the screen and have no axe violations`, async ({
     page,
     browserName,

@@ -12,7 +12,7 @@ import { groupWeekends, weekendLabel } from './weekends';
 export { groupWeekends, weekendLabel } from './weekends';
 
 export { pllTeam, PLL_FRANCHISE_BY_NICKNAME } from './teams';
-export { buildPllEarlySeason, parsePllEarlyCsv, type PllEarlyGame } from './early';
+export { buildPllEarlySeason } from './early';
 
 /**
  * PLL seasons from ESPN's scoreboard (2022 onward; earlier seasons aren't there). ESPN labels

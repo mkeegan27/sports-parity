@@ -1,7 +1,7 @@
 import type { SeasonHistory } from '@sports-parity/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { holdoutsText, stepName, type AllTimeStats } from '../data/history';
+import { apartText, holdoutsText, stepName, type AllTimeStats } from '../data/history';
 import { periodSlug } from '../data/periodSlug';
 import styles from './ClosingWeeks.module.css';
 
@@ -17,7 +17,10 @@ const short = (s: SeasonHistory) => `’${s.season.slice(-2)}`;
 
 /** What a season's ring says when pointed at, and to screen readers. */
 function describe(s: SeasonHistory): string {
-  if (!s.closed) return `never closed. Holding out: ${holdoutsText(s.holdouts)}.`;
+  if (!s.closed) {
+    if (s.groups) return `never closed. ${apartText(s.groups)}.`;
+    return `never closed. Holding out: ${holdoutsText(s.holdouts)}.`;
+  }
   const { game, label } = s.closed;
   if (!game) return `closed ${label}.`;
   return `closed ${label}, when the ${game.winner} beat the ${game.loser} ${game.score.join('–')}.`;

@@ -10,7 +10,7 @@ An animated tracker for a sports league's **circle of parity**: a single loop th
 
 [![The 2025 NFL season's circle: all 32 teams in a ring, each linked to a team it beat](docs/screenshot.png)](https://parity.mikekeegan.com)
 
-- **Every NFL season since 1999**, week by week, plus the NBA and WNBA since 2002 and the Premier Lacrosse League since 2019.
+- **Every NFL season since 1999**, week by week, plus MLB since 1998, the NBA and WNBA since 2002, the NHL since 2009, the Premier Lacrosse League since 2019 and the Women’s Lacrosse League since 2025.
 - **How far away the circle is:** the fewest results still needed, which games they are, and a preview of the circle they would form.
 - **[Prove it](https://parity.mikekeegan.com/nfl/2025/prove):** pick two teams and get the chain of wins that shows one is better than the other.
 - **Live scores** during games.
@@ -19,7 +19,7 @@ An animated tracker for a sports league's **circle of parity**: a single loop th
 
 ```mermaid
 flowchart LR
-  nflverse[nflverse, SportsDataverse and curated results] -->|validated at build time| files[Season files]
+  nflverse[nflverse, SportsDataverse, Retrosheet and curated results] -->|validated at build time| files[Season files]
   ESPN[ESPN scoreboard] -->|cron, every 5 minutes per league| worker[Cloudflare Worker]
   worker <--> KV[(Workers KV)]
   files --> worker
@@ -36,7 +36,7 @@ flowchart LR
 
 **Drawing it.** Pixi.js draws the ring and loads after the page's text. The same teams and wins are in the HTML, so keyboards and screen readers get them too.
 
-**Checking it.** The algorithms are tested against real NFL and NBA seasons, with property-based tests alongside. Playwright runs the production build in Chromium, Firefox and WebKit with accessibility checks, and CI fails if the JavaScript or CSS outgrows its size budget. Every hour, a [site check](.github/workflows/site-check.yml) confirms the live site is up and its scores are current.
+**Checking it.** The algorithms are tested against real NFL, NBA, NHL and MLB seasons, with property-based tests alongside. Playwright runs the production build in Chromium, Firefox and WebKit with accessibility checks, and CI fails if the JavaScript or CSS outgrows its size budget. Every hour, a [site check](.github/workflows/site-check.yml) confirms the live site is up and its scores are current.
 
 ## Repository layout
 
@@ -70,13 +70,17 @@ pnpm exec wrangler dev --test-scheduled   # then GET /cdn-cgi/handler/scheduled 
 
 ## Data
 
-NFL schedules, results and team colors come from [nflverse](https://github.com/nflverse) (CC BY 4.0). Generated data files are not committed; run `pnpm data` to build them. The PLL's 2019 to 2021 results are [curated by hand](data/pll/README.md); later PLL seasons come from ESPN.
+NFL schedules, results and team colors come from [nflverse](https://github.com/nflverse) (CC BY 4.0). Generated data files are not committed; run `pnpm data` to build them. The PLL's 2019 to 2021 results are [curated by hand](data/pll/README.md); later PLL seasons come from ESPN. The WLL's results are [curated by hand](data/wll/README.md) too.
 
 NBA and WNBA schedules and results come from [SportsDataverse](https://sportsdataverse.org/) (CC BY 4.0), which compiles them from ESPN. Its WNBA files are missing two games from 2003 and three from 2004.
 
+NHL schedules and results come from SportsDataverse as well, which gets them from the league. Its 2009-10 and 2010-11 files are each missing one game.
+
+MLB results come from [Retrosheet](https://www.retrosheet.org/), through the [Chadwick Bureau](https://github.com/chadwickbureau/retrosheet)'s copy. A season is added once it's over. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+
 Each fetch also writes the league's `history.json`, the file behind its all-time stats page (`/nfl/stats`). The coin-flip seasons that page compares against are simulated ahead of time by `pnpm data:coin-flips` and committed in `data/coin-flips.json`.
 
-Current-season results come from ESPN's public scoreboard. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that the season file records, validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
+Current-season results come from ESPN's public scoreboard, except for MLB and the WLL. Every five minutes during games (every few hours otherwise), the Worker checks it, matches games by the ESPN ID that the season file records (by day and teams for the NHL), validates what changed, and keeps the result in Workers KV. Open pages poll a small `latest.json` and refetch the season when something changes.
 
 ## License
 

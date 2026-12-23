@@ -24,8 +24,11 @@
     "data:pll": "tsx scripts/fetch-pll.ts",
     "data:nba": "tsx scripts/fetch-hoops.ts nba",
     "data:wnba": "tsx scripts/fetch-hoops.ts wnba",
+    "data:nhl": "tsx scripts/fetch-nhl.ts",
+    "data:mlb": "tsx scripts/fetch-mlb.ts",
+    "data:wll": "tsx scripts/fetch-wll.ts",
     "data:coin-flips": "tsx scripts/simulate-coin-flips.ts",
-    "data": "pnpm data:nfl --from 1999 && pnpm data:pll && pnpm data:nba && pnpm data:wnba"
+    "data": "pnpm data:nfl --from 1999 && pnpm data:pll && pnpm data:nba && pnpm data:wnba && pnpm data:nhl && pnpm data:mlb && pnpm data:wll"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec secretlint $(git diff --cached --name-only --diff-filter=ACM) && pnpm exec prettier --check --ignore-unknown $(git diff --cached --name-only --diff-filter=ACM)"

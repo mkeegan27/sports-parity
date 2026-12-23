@@ -3,9 +3,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSeasonData } from '@sports-parity/core';
 import { describe, expect, it } from 'vitest';
-import { buildPllEarlySeason, parsePllEarlyCsv } from '@sports-parity/adapters';
+import { buildPllEarlySeason, parseCuratedCsv } from '@sports-parity/adapters';
 
-const rows = parsePllEarlyCsv(
+const rows = parseCuratedCsv(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../data/pll/2019-2021.csv'), 'utf8'),
 );
 

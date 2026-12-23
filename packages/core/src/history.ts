@@ -34,8 +34,24 @@ export interface SeasonHistory {
    * Otherwise: the holdouts left now.
    */
   holdouts: Holdout[];
+  /**
+   * How many groups of teams the schedule kept apart, if it did: no team in one plays any in
+   * another, so no circle is possible.
+   */
+  groups?: number;
   /** Where a second circle closed, counting only games that kicked off after the closing one. */
   again: SeasonStep | null;
+}
+
+/** The number of separate groups the teams fall into when linked by the games between them. */
+function separateGroups(teams: SeasonData['teams'], games: SeasonData['games']): number {
+  const leader = new Map(teams.map((t) => [t.franchiseId, t.franchiseId]));
+  const find = (t: string): string => {
+    const up = leader.get(t)!;
+    return up === t ? t : find(up);
+  };
+  for (const g of games) leader.set(find(g.home), find(g.away));
+  return teams.filter((t) => find(t.franchiseId) === t.franchiseId).length;
 }
 
 /** One season's history, or null if none of its games count (the PLL's 2020). */
@@ -68,11 +84,13 @@ export function seasonHistory(
   const closing = periods[at];
   if (!closing) {
     const left = counted.some((g) => g.status !== 'final');
+    const groups = separateGroups(teams, counted);
     return {
       season: season.season,
       outcome: left ? 'open' : 'never',
       closed: null,
       holdouts: holdoutsAt(periods.length - 1),
+      ...(groups > 1 ? { groups } : {}),
       again: null,
     };
   }

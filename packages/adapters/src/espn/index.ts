@@ -5,6 +5,7 @@ import {
   type Game,
   type GameUpdate,
   type GameUpdates,
+  type OutcomeDetail,
   type SeasonData,
 } from '@sports-parity/core';
 import { nflFranchiseId } from '../nflverse';
@@ -59,10 +60,23 @@ const str = (v: unknown, what: string): string => {
   return v;
 };
 
-const quarter = (period: number, statusName: string): string => {
+/** How a sport's games are timed, where it isn't four quarters and any number of overtimes. */
+export type Clock = 'quarters' | 'hockey';
+
+const periodLabel = (period: number, statusName: string, clock: Clock): string => {
   if (statusName === 'STATUS_HALFTIME') return 'Half';
-  const label = period <= 4 ? `Q${period}` : period === 5 ? 'OT' : `${period - 4}OT`;
+  const [regulation, letter] = clock === 'hockey' ? [3, 'P'] : [4, 'Q'];
+  const over = period - regulation;
+  const label =
+    over <= 0 ? `${letter}${period}` : over === 1 ? 'OT' : clock === 'hockey' ? 'SO' : `${over}OT`;
   return statusName === 'STATUS_END_PERIOD' ? `End ${label}` : label;
+};
+
+/** A hockey game that's level after three periods and an overtime goes to a shootout. */
+const outcomeOf = (period: number, clock: Clock): OutcomeDetail => {
+  const over = period - (clock === 'hockey' ? 3 : 4);
+  if (over <= 0) return 'regulation';
+  return clock === 'hockey' && over > 1 ? 'shootout' : 'overtime';
 };
 
 /**
@@ -74,6 +88,7 @@ export function parseEspnScoreboard(
   json: unknown,
   /** ESPN abbreviation -> our franchise ID; the NFL's by default. */
   teamOf: (abbr: string) => string = franchiseFromEspn,
+  clock: Clock = 'quarters',
 ): EspnGame[] {
   const out: EspnGame[] = [];
   for (const [i, raw] of arr(obj(json, 'payload').events, 'events').entries()) {
@@ -116,15 +131,18 @@ export function parseEspnScoreboard(
       update = { ...base, status: 'cancelled' };
     else if (state === 'pre') update = { ...base, status: 'scheduled' };
     else if (state === 'in') {
-      const clock = typeof status.displayClock === 'string' ? status.displayClock : undefined;
+      const left = typeof status.displayClock === 'string' ? status.displayClock : undefined;
       update = {
         ...base,
         status: 'in_progress',
         score,
-        live: { period: quarter(period, name), ...(clock !== undefined ? { clock } : {}) },
+        live: {
+          period: periodLabel(period, name, clock),
+          ...(left !== undefined ? { clock: left } : {}),
+        },
       };
     } else if (state === 'post' && type.completed === true) {
-      update = { ...base, status: 'final', score, outcome: period > 4 ? 'overtime' : 'regulation' };
+      update = { ...base, status: 'final', score, outcome: outcomeOf(period, clock) };
     } else continue;
 
     out.push({ espnId, home: home.team, away: away.team, update });
@@ -134,7 +152,7 @@ export function parseEspnScoreboard(
 
 /** The result of laying ESPN's games over a season. */
 export interface Reconciled {
-  /** Updates to keep, keyed by ESPN ID. */
+  /** Updates to keep, keyed by the ID they were matched on. */
   updates: GameUpdates;
   /** Games whose facts changed. */
   changed: Game[];
@@ -147,16 +165,25 @@ export interface Reconciled {
  * don't match is rejected; one with home and away the other way round (a neutral-site game,
  * say) has its score flipped. Each changed game is validated against the schema on its own,
  * which costs far less than revalidating the whole season.
+ *
+ * A season file without ESPN's IDs can be matched on another of its `sourceIds`, given how to
+ * work that ID out from ESPN's game.
  */
-export function reconcileEspn(season: SeasonData, games: readonly EspnGame[]): Reconciled {
-  const byEspn = new Map<string, Game>();
+export function reconcileEspn(
+  season: SeasonData,
+  games: readonly EspnGame[],
+  source: string = ESPN_SOURCE,
+  idOf: (game: EspnGame) => string = (game) => game.espnId,
+): Reconciled {
+  const byId = new Map<string, Game>();
   for (const g of season.games) {
-    const id = g.sourceIds[ESPN_SOURCE];
-    if (id) byEspn.set(id, g);
+    const id = g.sourceIds[source];
+    if (id) byId.set(id, g);
   }
   const result: Reconciled = { updates: {}, changed: [], rejected: [] };
   for (const e of games) {
-    const game = byEspn.get(e.espnId);
+    const id = idOf(e);
+    const game = byId.get(id);
     if (!game) {
       result.rejected.push({ espnId: e.espnId, reason: 'not in the season file' });
       continue;
@@ -181,7 +208,7 @@ export function reconcileEspn(season: SeasonData, games: readonly EspnGame[]): R
       });
       continue;
     }
-    result.updates[e.espnId] = update;
+    result.updates[id] = update;
     if (!sameGame(game, next)) result.changed.push(next);
   }
   return result;

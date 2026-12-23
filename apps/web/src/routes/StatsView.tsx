@@ -5,6 +5,7 @@ import { ClosedByChart } from '../components/ClosedByChart';
 import { ClosingWeeks } from '../components/ClosingWeeks';
 import { LoadError } from '../components/LoadError';
 import {
+  apartText,
   closedShare,
   coinFlipMedian,
   holdoutsText,
@@ -118,8 +119,21 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
             </p>
           </div>
         )}
+        {never.length > 0 && never.every((s) => s.groups) && (
+          <div>
+            <h2 className={styles.heading}>Only the schedule has stopped it</h2>
+            <p>
+              In {listText(never.map((s) => s.season))}, the league was split into groups that never
+              played each other, so no loop could reach every team.
+            </p>
+          </div>
+        )}
         <div>
-          <h2 className={styles.heading}>It often waits on one team</h2>
+          <h2 className={styles.heading}>
+            {waited > closed.length / 4
+              ? 'It often waits on one team'
+              : 'It rarely waits on one team'}
+          </h2>
           <p>
             In {waited} of {closed.length} closings, somebody was still winless or unbeaten going
             into the {unit} it closed.
@@ -148,10 +162,14 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
         </div>
         <div>
           <h2 className={styles.heading}>
-            The earliest was {step(earliest.step)}, the latest {step(latest.step)}
+            {earliest.step === latest.step
+              ? `It has only ever closed on ${step(latest.step)}`
+              : `The earliest was ${step(earliest.step)}, the latest ${step(latest.step)}`}
           </h2>
           <p>
-            Earliest: {listText(earliest.seasons)}. Latest: {listText(latest.seasons)}.
+            {earliest.step === latest.step
+              ? `That was in ${listText(latest.seasons)}.`
+              : `Earliest: ${listText(earliest.seasons)}. Latest: ${listText(latest.seasons)}.`}
           </p>
         </div>
       </section>
@@ -201,7 +219,8 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
                 <td>
                   {s.closed?.game &&
                     `${s.closed.game.winner} beat ${s.closed.game.loser} ${unbroken(s.closed.game.score.join('–'))}`}
-                  {s.holdouts.length > 0 && (
+                  {s.groups && <span className={styles.waited}>{apartText(s.groups)}</span>}
+                  {s.holdouts.length > 0 && !s.groups && (
                     <span className={styles.waited}>
                       {s.outcome === 'closed'
                         ? 'Had been waiting on '
@@ -217,8 +236,11 @@ function Stats({ league, history }: { league: LeagueConfig; history: LeagueHisto
           </tbody>
         </table>
         <p className={styles.note}>
-          Regular seasons only. Games are taken in kickoff order; when several kicked off together,
-          the one named can be a best guess.
+          {league.defaultGameTypes.includes('tournament')
+            ? 'Championship Series and regular-season games.'
+            : 'Regular seasons only.'}{' '}
+          Games are taken in kickoff order; when several kicked off together, the one named can be a
+          best guess.
         </p>
       </section>
     </>

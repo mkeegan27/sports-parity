@@ -34,11 +34,13 @@ export function pollDelay(latest: Latest | null, now: number): number {
 /**
  * Poll the league's `latest.json` while the page is visible, and right away when it becomes
  * visible again. Null until the first answer, and stays null where there's no Worker (the Vite
- * dev server, for one), so the page simply shows no live state.
+ * dev server, for one), so the page simply shows no live state. A league with no live results
+ * (null) is never polled.
  */
-export function useLatest(league: string): Latest | null {
+export function useLatest(league: string | null): Latest | null {
   const [latest, setLatest] = useState<Latest | null>(null);
   useEffect(() => {
+    if (!league) return;
     let alive = true;
     let timer: number | undefined;
     let current: Latest | null = null;

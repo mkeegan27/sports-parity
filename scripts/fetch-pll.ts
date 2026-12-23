@@ -13,7 +13,7 @@ import '@sports-parity/core/english-errors';
 import {
   buildPllEarlySeason,
   buildPllSeason,
-  parsePllEarlyCsv,
+  parseCuratedCsv,
   pllSeasonUrl,
 } from '@sports-parity/adapters';
 import { PLL, parseSeasonData } from '@sports-parity/core';
@@ -33,7 +33,7 @@ const fetchText = cachedFetch(values.refresh);
 
 /** ESPN's PLL coverage starts here; earlier seasons come from the curated file. */
 const ESPN_FROM = 2022;
-const early = parsePllEarlyCsv(await readFile(join(ROOT, 'data/pll/2019-2021.csv'), 'utf8'));
+const early = parseCuratedCsv(await readFile(join(ROOT, 'data/pll/2019-2021.csv'), 'utf8'));
 
 const from = Number(values.from);
 const to = values.to ? Number(values.to) : new Date().getFullYear();

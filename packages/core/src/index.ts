@@ -1,8 +1,10 @@
 export * from './schema';
 export * from './leagues/types';
 export { NFL } from './leagues/nfl';
-export { PLL } from './leagues/pll';
+export { PLL, WLL } from './leagues/lacrosse';
 export { NBA, WNBA } from './leagues/basketball';
+export { NHL } from './leagues/nhl';
+export { MLB } from './leagues/mlb';
 export * from './graph/bitset';
 export * from './graph/winGraph';
 export * from './graph/hamiltonian';

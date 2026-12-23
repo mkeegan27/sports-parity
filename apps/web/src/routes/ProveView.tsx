@@ -48,7 +48,7 @@ export default function ProveView() {
   const [searchParams] = useSearchParams();
   const included = searchParams.get('include') ?? '';
   const gameTypes = useMemo(() => countedGameTypes(league ?? NFL, included), [league, included]);
-  const latest = useLatest(league?.id ?? 'nfl');
+  const latest = useLatest(league && !league.resultsOnly ? league.id : null);
   const loaded = useSeason(
     league ?? NFL,
     season,

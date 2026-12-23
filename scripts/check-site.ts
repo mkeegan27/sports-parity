@@ -6,10 +6,21 @@
  *   pnpm check:site
  */
 import '@sports-parity/core/english-errors';
-import { parseSeasonData, type SeasonData } from '@sports-parity/core';
+import {
+  MLB,
+  NBA,
+  NFL,
+  NHL,
+  parseSeasonData,
+  PLL,
+  WLL,
+  WNBA,
+  type LeagueConfig,
+  type SeasonData,
+} from '@sports-parity/core';
 
 const SITE = 'https://parity.mikekeegan.com';
-const LEAGUES = ['nfl', 'nba', 'wnba', 'pll'];
+const LEAGUES = [NFL, NBA, MLB, NHL, WNBA, PLL, WLL];
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -76,7 +87,16 @@ async function checkPage(): Promise<string[]> {
   return type.includes('javascript') ? [] : [`${script} is served as "${type}"`];
 }
 
-async function checkLeague(league: string): Promise<string[]> {
+async function checkLeague({ id: league, resultsOnly }: LeagueConfig): Promise<string[]> {
+  if (resultsOnly) {
+    const index = (await (await get(`/data/${league}/index.json`)).json()) as {
+      seasons: { season: string }[];
+    };
+    const newest = index.seasons.at(-1)?.season;
+    if (!newest) return ['no seasons'];
+    parseSeasonData(await (await get(`/data/${league}/${newest}.json`)).json());
+    return [];
+  }
   const latest = (await (await get(`/data/${league}/latest.json`)).json()) as {
     season: string;
     checkedAt: string | null;
@@ -89,7 +109,7 @@ async function checkLeague(league: string): Promise<string[]> {
 async function main() {
   const checks: [string, () => Promise<string[]>][] = [
     ['page', checkPage],
-    ...LEAGUES.map((l): [string, () => Promise<string[]>] => [l, () => checkLeague(l)]),
+    ...LEAGUES.map((l): [string, () => Promise<string[]>] => [l.id, () => checkLeague(l)]),
   ];
   for (const [name, check] of checks) {
     const problems = await check().catch((e: unknown) => [String(e)]);

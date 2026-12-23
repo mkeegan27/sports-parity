@@ -71,4 +71,15 @@ describe('seasonHistory', () => {
   it('has nothing to say about a season whose games don’t count', () => {
     expect(seasonHistory(season(CIRCLE, 'tournament'), ['regular'])).toBeNull();
   });
+
+  it('counts the groups a split schedule kept apart', () => {
+    const split: Row[] = [
+      [1, 'A', 'B', 'A'],
+      [2, 'A', 'B', 'B'],
+      [1, 'C', 'D', 'C'],
+      [2, 'C', 'D', 'D'],
+    ];
+    expect(history(split)).toMatchObject({ outcome: 'never', holdouts: [], groups: 2 });
+    expect(history([...split, [3, 'A', 'C', 'A']])).not.toHaveProperty('groups');
+  });
 });
