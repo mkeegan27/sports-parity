@@ -4,12 +4,7 @@ import { describeStatus } from './status';
 
 const teams = ['Bills', 'Jets', 'Bears'].map((nickname) => ({ nickname }) as SeasonTeam);
 const snapshot = (over: Partial<Snapshot> = {}) =>
-  ({
-    status: 'chain',
-    order: [0, 1, 2],
-    blockers: { unbeaten: [], winless: [] },
-    ...over,
-  }) as Snapshot;
+  ({ status: 'chain', order: [0, 1, 2], blockers: { unbeaten: [], winless: [] }, ...over }) as Snapshot;
 
 describe('describeStatus', () => {
   it('leads with games away', () => {

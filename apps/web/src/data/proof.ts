@@ -51,10 +51,8 @@ export function whyNoProof(
   seasonOver: boolean,
 ): string {
   const yet = seasonOver ? '' : ' yet';
-  if (graph.out[from] === 0)
-    return `The ${teams[from]!.nickname} ${seasonOver ? 'didn’t beat anyone' : 'haven’t beaten anyone yet'}.`;
-  if (graph.inn[to] === 0)
-    return `Nobody ${seasonOver ? 'beat' : 'has beaten'} the ${teams[to]!.nickname}${yet}.`;
+  if (graph.out[from] === 0) return `The ${teams[from]!.nickname} ${seasonOver ? 'didn’t beat anyone' : 'haven’t beaten anyone yet'}.`;
+  if (graph.inn[to] === 0) return `Nobody ${seasonOver ? 'beat' : 'has beaten'} the ${teams[to]!.nickname}${yet}.`;
   return `No chain of wins leads from the ${teams[from]!.nickname} to the ${teams[to]!.nickname}${yet}.`;
 }
 
