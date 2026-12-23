@@ -580,7 +580,7 @@ export function RingStage({
       />
       {status === 'failed' && (
         <div className={styles.failed}>
-          <p>The ring couldn’t be drawn here. It needs a browser with WebGL turned on.</p>
+          <p>The ring couldn’t be drawn here.</p>
           <button type="button" className={styles.retry} onClick={() => setAttempt((n) => n + 1)}>
             Try again
           </button>

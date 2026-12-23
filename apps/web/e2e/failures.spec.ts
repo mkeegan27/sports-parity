@@ -52,13 +52,13 @@ test('a season that does not exist points to the current one', async ({ page, br
 
 test('the ring comes back after the browser drops its graphics context', async ({ page }) => {
   const stage = await openRing(page);
-  const lose = () =>
-    stage.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-      canvas.dataset.lost = 'true';
-      const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-      gl!.getExtension('WEBGL_lose_context')!.loseContext();
-    });
-  await lose();
+  await stage.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    canvas.dataset.lost = 'true';
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    // Firefox has no WebGL on CI, so the ring is drawn without it there: send the event alone.
+    if (gl) gl.getExtension('WEBGL_lose_context')!.loseContext();
+    else canvas.dispatchEvent(new Event('webglcontextlost'));
+  });
   await expect(stage.locator('canvas:not([data-lost])')).toBeVisible();
   await expect(stage).toHaveAttribute('data-ring', 'ready');
   await expect(stage.locator('canvas')).toHaveCount(1);
