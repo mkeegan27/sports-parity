@@ -23,6 +23,17 @@ describe('describeStatus', () => {
       'No circle yet',
     );
   });
+  it('says when the count could not be worked out, instead of looking impossible', () => {
+    const gaveUp = 'We couldn’t work out how many games away the circle is.';
+    const states: Partial<Snapshot>[] = [{}, { status: 'partial' }];
+    for (const over of states) {
+      const s = describeStatus(snapshot(over), teams, null, 'unknown');
+      expect(s.headline).not.toBe('No circle this season');
+      expect(s.detail).toContain(gaveUp);
+      // Not while the answer is still on its way.
+      expect(describeStatus(snapshot(over), teams, null).detail).not.toContain(gaveUp);
+    }
+  });
   it('announces a closed circle whatever the count', () => {
     const closed = { periodIndex: 10, periodLabel: 'Week 10' };
     const s = describeStatus(snapshot({ status: 'circle' }), teams, closed, 0);

@@ -1,4 +1,4 @@
-import type { Game, NeededResult, SeasonTeam } from '@sports-parity/core';
+import type { FastestPath, Game, NeededResult, SeasonTeam } from '@sports-parity/core';
 import { useEffect, useState } from 'react';
 import type { PathState } from '../data/usePath';
 import styles from './PathBanner.module.css';
@@ -7,7 +7,9 @@ import styles from './PathBanner.module.css';
 const NAME_UP_TO = 3;
 
 interface Props {
-  state: PathState;
+  path: FastestPath;
+  /** Equally fast ways and whether the list is complete, from `usePath`. */
+  state: Pick<PathState, 'ways' | 'complete'>;
   teams: readonly SeasonTeam[];
   games: ReadonlyMap<string, Game>;
   periodLabel: (periodIndex: number) => string;
@@ -89,6 +91,7 @@ export function needWords(r: NeededResult, game: Game | undefined, teams: readon
  * has to win picked out; the banner (phones) is one strip: "Needs: Chargers win at Ravens".
  */
 export function PathBanner({
+  path,
   state,
   teams,
   games,
@@ -103,8 +106,8 @@ export function PathBanner({
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const { path, ways, complete } = state;
-  if (!path || path.needed.length === 0) return null;
+  const { ways, complete } = state;
+  if (path.needed.length === 0) return null;
   const panel = variant === 'panel';
   const k = path.needed.length;
   const thisWeek = path.periodIndex <= latestPeriod + 1;

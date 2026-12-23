@@ -1,11 +1,12 @@
-import type { FastestPath, GameType, NeededResult, SeasonData } from '@sports-parity/core';
+import type { GameType, NeededResult, PathSearch, SeasonData } from '@sports-parity/core';
 import { useEffect, useRef, useState } from 'react';
 import type { PathReply, PathRequest } from './fastest';
 
 export interface PathState {
   /** For this data object; stale answers for older data are never shown. */
   data: SeasonData;
-  path: FastestPath | null;
+  /** The path, or why there isn't one: impossible, or the search gave up. */
+  search: PathSearch;
   /** Equally fast ways, best first; null until counted (or when not counted at all). */
   ways: NeededResult[][] | null;
   complete: boolean;
@@ -28,7 +29,7 @@ export function usePath(data: SeasonData | null, gameTypes: readonly GameType[])
     const onReply = (e: MessageEvent<PathReply>) => {
       const r = e.data;
       if (r.id !== id) return;
-      if (r.kind === 'best') setState({ data, path: r.path, ways: null, complete: true });
+      if (r.kind === 'best') setState({ data, search: r.search, ways: null, complete: true });
       else setState((s) => (s?.data === data ? { ...s, ways: r.ways, complete: r.complete } : s));
     };
     w.addEventListener('message', onReply);
