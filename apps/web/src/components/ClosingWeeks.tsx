@@ -5,6 +5,9 @@ import { holdoutsText, stepName, type LifetimeStats } from '../data/history';
 import { periodSlug } from '../data/periodSlug';
 import styles from './ClosingWeeks.module.css';
 
+/** More rings than this on one week pile up several across instead of one. */
+const TALL = 7;
+
 interface Props {
   leagueId: string;
   stats: LifetimeStats;
@@ -41,9 +44,11 @@ export function ClosingWeeks({ leagueId, stats }: Props) {
   }
   if (stats.never.length) columns.push({ key: 'never', label: 'Never', seasons: stats.never });
 
+  const tall = columns.some((c) => c.seasons.length > TALL);
+
   return (
     <figure className={styles.figure}>
-      <ol className={styles.weeks}>
+      <ol className={styles.weeks} data-tall={tall || undefined}>
         {columns.map((c) => (
           <li
             key={c.key}

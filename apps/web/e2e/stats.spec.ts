@@ -28,6 +28,16 @@ test('each league has its own stats', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('PLL seasons');
 });
 
+test('NBA stats lead to the season the Warriors held open', async ({ page }) => {
+  await page.goto('/nba/stats');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NBA seasons');
+  await expect(page.getByRole('heading', { name: 'It usually closes again' })).toBeVisible();
+  await page.getByRole('link', { name: '2015-16', exact: true }).click();
+  await expect(page).toHaveURL(/\/nba\/2015-16\/week-7$/);
+  await expect(page.locator('[data-ring]')).toHaveAttribute('data-ring', 'ready');
+  await expect(page.getByText('Closed Week 7.')).toBeVisible();
+});
+
 test('stats that fail to load can be retried', async ({ page, consoleErrors }) => {
   let down = true;
   await page.route('**/history.json', (route) => (down ? route.abort() : route.continue()));
@@ -39,19 +49,21 @@ test('stats that fail to load can be retried', async ({ page, consoleErrors }) =
   consoleErrors.length = 0; // The failed request itself is logged.
 });
 
-test('the lifetime stats fit the screen and have no axe violations', async ({
-  page,
-  browserName,
-}) => {
-  await page.goto('/nfl/stats');
-  await expect(page.getByRole('table', { name: 'Every season' })).toBeVisible();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
-  test.skip(browserName !== 'chromium', 'axe runs in Chromium only');
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
-});
+for (const league of ['nfl', 'nba']) {
+  test(`the ${league} lifetime stats fit the screen and have no axe violations`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.goto(`/${league}/stats`);
+    await expect(page.getByRole('table', { name: 'Every season' })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+    test.skip(browserName !== 'chromium', 'axe runs in Chromium only');
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  });
+}

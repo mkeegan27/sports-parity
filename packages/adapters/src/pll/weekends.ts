@@ -1,23 +1,10 @@
 /** Weekend grouping and labels, shared by the ESPN and curated PLL seasons. */
+import { easternDay } from '../time';
 
 const WEEKEND_GAP_DAYS = 3;
 /** Longest span still treated as one weekend (Thursday to Monday). */
 const MAX_WEEKEND_DAYS = 4;
 const DAY_MS = 86_400_000;
-
-const EASTERN = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-/** The US Eastern calendar day as a UTC-midnight Date, for day arithmetic and labels. */
-function easternDay(iso: string): Date {
-  const parts = Object.fromEntries(
-    EASTERN.formatToParts(new Date(iso)).map((p) => [p.type, p.value]),
-  );
-  return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
-}
 
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 /** "Jun 4–5", "Aug 31–Sep 1", or "Sep 3" for a one-day weekend. */

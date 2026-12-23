@@ -12,7 +12,7 @@
 /* Phones: weeks run down the page, and rings line up to the right of each. */
 .week {
   display: grid;
-  grid-template-columns: 72px 1fr;
+  grid-template-columns: 72px minmax(0, 1fr);
   align-items: center;
   min-height: 52px;
   border-top: 1px solid var(--color-border);
@@ -49,6 +49,7 @@
 
 .stack {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -147,7 +148,13 @@
   }
 
   .stack {
-    flex-direction: column-reverse;
+    flex-flow: column-reverse nowrap;
+  }
+
+  /* When most seasons close in the same few weeks, there's room to pile rings several across. */
+  .weeks[data-tall] .stack {
+    flex-flow: row wrap-reverse;
+    justify-content: center;
   }
 }
 

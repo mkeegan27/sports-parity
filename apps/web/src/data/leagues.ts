@@ -1,6 +1,11 @@
-import { NFL, PLL, type GameType, type LeagueConfig } from '@sports-parity/core';
+import { NBA, NFL, PLL, WNBA, type GameType, type LeagueConfig } from '@sports-parity/core';
 
-export const LEAGUES: Record<string, LeagueConfig> = { nfl: NFL, pll: PLL };
+export const LEAGUES: Record<string, LeagueConfig> = {
+  nfl: NFL,
+  nba: NBA,
+  wnba: WNBA,
+  pll: PLL,
+};
 
 /** The game types that count: the league's own, plus any optional ones named in `?include=`. */
 export function countedGameTypes(league: LeagueConfig, included: string): GameType[] {
