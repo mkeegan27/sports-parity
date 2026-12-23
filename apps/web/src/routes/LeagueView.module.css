@@ -211,6 +211,35 @@
   line-height: 1.2;
 }
 
+/* To "Prove it"; the hint shows where there's room for it. */
+.prove {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.prove:hover {
+  background: var(--color-surface-raised);
+}
+
+.proveHint {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .proveHint {
+    display: inline;
+  }
+}
+
 .fresh {
   padding: 8px 14px;
   border-left: 1px solid var(--color-border);
