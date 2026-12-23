@@ -12,8 +12,9 @@
   "assets": {
     "directory": "apps/web/dist",
     "binding": "ASSETS",
-    // What matches no file reaches the Worker: it serves the page for client-side routes like
-    // /nfl/2025/week-8, and a real 404 for a missing file (apps/ingest/src/site.ts).
+    // Client-side routes like /nfl/2025/week-8 load index.html through apps/web/public/_redirects.
+    // Whatever else matches no file reaches the Worker, which answers a missing file with a real
+    // 404 (apps/ingest/src/site.ts).
     "not_found_handling": "none",
     // Data requests always reach the Worker; every other file that exists is served directly.
     "run_worker_first": ["/data/*"],
