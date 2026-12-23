@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { ClosedByChart } from '../components/ClosedByChart';
 import { ClosingWeeks } from '../components/ClosingWeeks';
+import { LoadError } from '../components/LoadError';
 import {
   closedShare,
   coinFlipMedian,
@@ -26,7 +27,7 @@ export default function StatsView() {
 }
 
 function LeagueStats({ league }: { league: LeagueConfig }) {
-  const history = useHistory(league);
+  const { history, retry } = useHistory(league);
   const name = league.id.toUpperCase();
   useEffect(() => {
     const before = document.title;
@@ -59,9 +60,13 @@ function LeagueStats({ league }: { league: LeagueConfig }) {
         {history ? (
           <Stats league={league} history={history} />
         ) : (
-          <p className={styles.note} aria-live="polite">
-            {history === null ? 'Could not load the lifetime stats. Try reloading.' : 'Loading…'}
-          </p>
+          <div aria-live="polite">
+            {history === null ? (
+              <LoadError leagueId={league.id} onRetry={retry} />
+            ) : (
+              <p className={styles.note}>Loading…</p>
+            )}
+          </div>
         )}
       </main>
     </div>

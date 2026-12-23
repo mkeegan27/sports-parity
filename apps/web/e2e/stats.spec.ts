@@ -28,10 +28,14 @@ test('each league has its own stats', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('PLL seasons');
 });
 
-test('the page says so when the stats can’t be loaded', async ({ page, consoleErrors }) => {
-  await page.route('**/history.json', (route) => route.fulfill({ status: 500 }));
+test('stats that fail to load can be retried', async ({ page, consoleErrors }) => {
+  let down = true;
+  await page.route('**/history.json', (route) => (down ? route.abort() : route.continue()));
   await page.goto('/nfl/stats');
-  await expect(page.getByText('Could not load the lifetime stats.')).toBeVisible();
+  await expect(page.getByText('Could not load season data.')).toBeVisible();
+  down = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('NFL seasons');
   consoleErrors.length = 0; // The failed request itself is logged.
 });
 

@@ -14,7 +14,7 @@ export interface SeasonIndexEntry {
   completed: number;
 }
 
-type Loadable<T> = { state: 'loading' } | { state: 'error'; error: string } | { state: 'ready'; value: T };
+type Loadable<T> = { state: 'loading' } | { state: 'error'; error: string; retry: () => void } | { state: 'ready'; value: T };
 
 async function getJson(url: string): Promise<unknown> {
   const res = await fetch(url);
@@ -25,6 +25,7 @@ async function getJson(url: string): Promise<unknown> {
 /** Seasons available for a league, newest first. */
 export function useSeasonIndex(league: string): Loadable<SeasonIndexEntry[]> {
   const [result, setResult] = useState<Loadable<SeasonIndexEntry[]>>({ state: 'loading' });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     getJson(`/data/${league}/index.json`)
@@ -32,11 +33,17 @@ export function useSeasonIndex(league: string): Loadable<SeasonIndexEntry[]> {
         const seasons = (json as { seasons: SeasonIndexEntry[] }).seasons;
         if (live) setResult({ state: 'ready', value: [...seasons].reverse() });
       })
-      .catch((e: unknown) => live && setResult({ state: 'error', error: String(e) }));
+      .catch((e: unknown) => {
+        const retry = () => {
+          setResult({ state: 'loading' });
+          setAttempt((n) => n + 1);
+        };
+        if (live) setResult({ state: 'error', error: String(e), retry });
+      });
     return () => {
       live = false;
     };
-  }, [league]);
+  }, [league, attempt]);
   return result;
 }
 
@@ -54,9 +61,14 @@ export function useSeason(
 ): Loadable<{ data: SeasonData; analysis: SeasonAnalysis }> {
   const key = season ? `${league.id}/${season}` : null;
   const [loaded, setLoaded] = useState<{ key: string; result: Loadable<SeasonData> } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!key) return;
     let live = true;
+    const retry = () => {
+      setLoaded(null);
+      setAttempt((n) => n + 1);
+    };
     const url = version ? `/data/${key}.json?v=${encodeURIComponent(version)}` : `/data/${key}.json`;
     getJson(url)
       .then((json) => live && setLoaded({ key, result: { state: 'ready', value: parseSeasonData(json) } }))
@@ -66,13 +78,13 @@ export function useSeason(
           setLoaded((prev) =>
             prev?.key === key && prev.result.state === 'ready'
               ? prev
-              : { key, result: { state: 'error', error: String(e) } },
+              : { key, result: { state: 'error', error: String(e), retry } },
           ),
       );
     return () => {
       live = false;
     };
-  }, [key, version]);
+  }, [key, version, attempt]);
   return useMemo(() => {
     const data: Loadable<SeasonData> = loaded && loaded.key === key ? loaded.result : { state: 'loading' };
     if (data.state !== 'ready') return data;

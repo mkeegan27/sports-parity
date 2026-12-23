@@ -9,6 +9,7 @@ import {
 } from '@sports-parity/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { LoadError } from '../components/LoadError';
 import { countedGameTypes, LEAGUES } from '../data/leagues';
 import { boldestClaim, recordText, shareText, whyNoProof, winScore } from '../data/proof';
 import { proofImage } from '../data/proofImage';
@@ -61,9 +62,13 @@ export default function ProveView() {
         />
       ) : (
         <main className={styles.main}>
-          <p className={styles.note} aria-live="polite">
-            {loaded.state === 'error' ? 'Could not load season data.' : 'Loading…'}
-          </p>
+          <div aria-live="polite">
+            {loaded.state === 'error' ? (
+              <LoadError leagueId={league.id} onRetry={loaded.retry} />
+            ) : (
+              <p className={styles.note}>Loading…</p>
+            )}
+          </div>
         </main>
       )}
     </div>

@@ -12,9 +12,11 @@
   "assets": {
     "directory": "apps/web/dist",
     "binding": "ASSETS",
-    // Client-side routes like /nfl/2025/8 load index.html.
-    "not_found_handling": "single-page-application",
-    // Only data requests reach the Worker; every other file is served directly.
+    // Client-side routes like /nfl/2025/week-8 load index.html through apps/web/public/_redirects.
+    // Whatever else matches no file reaches the Worker, which answers a missing file with a real
+    // 404 (apps/ingest/src/site.ts).
+    "not_found_handling": "none",
+    // Data requests always reach the Worker; every other file that exists is served directly.
     "run_worker_first": ["/data/*"],
   },
   // Live season state (round 10). Created on first deploy.
