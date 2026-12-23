@@ -91,6 +91,8 @@ export interface SeasonAnalysisOptions extends Omit<WinGraphOptions, 'throughPer
  * Snapshot every period that has at least one completed counted game. Once a circle forms,
  * it is frozen as the canonical circle for later periods (wins never disappear mid-season),
  * so the hero visual stays stable. If later data invalidates it, a fresh circle is searched.
+ * A week's results often allow several circles; the one kept is the first to exist in kickoff
+ * order, so `closingGame` on it names the game that really closed the season's circle.
  *
  * Orders are kept stable so week-to-week animation moves as few teams as possible: each
  * period's search is hinted with the previous period's order, so the circle closes looking
@@ -127,7 +129,11 @@ export function analyzeSeason(season: SeasonData, opts: SeasonAnalysisOptions): 
       snapshot = { ...summarizeGraph(graph), status: 'circle', order: canonical, exact: true };
     } else {
       const hint = opts.stableOrders === false ? undefined : previous;
-      snapshot = analyzeGraph(graph, { ...opts.search, hint });
+      const search = { ...opts.search, hint };
+      snapshot = analyzeGraph(graph, search);
+      if (snapshot.status === 'circle') {
+        snapshot.order = earliestCircle(season, graph, snapshot.order, search, opts);
+      }
     }
     if (snapshot.status === 'circle') {
       canonical = snapshot.order;
@@ -141,30 +147,66 @@ export function analyzeSeason(season: SeasonData, opts: SeasonAnalysisOptions): 
 }
 
 /**
+ * The first circle to exist when the graph's games are replayed in kickoff order. `order` is any
+ * circle in the graph. Each pass looks for a circle in the games before the current one closed;
+ * when there is none, the current one came first.
+ */
+function earliestCircle(
+  season: SeasonData,
+  graph: WinGraph,
+  order: number[],
+  search: SearchOptions,
+  opts: WinGraphOptions,
+): number[] {
+  const games = new Map(season.games.map((g) => [g.id, g]));
+  const counted = graph.edges.map((e) => games.get(e.gameId)!);
+  for (;;) {
+    const closing = closingGame(graph, order, games);
+    if (!closing) return order;
+    const before = counted.filter((g) => comparePlayed(games, g.id, closing.gameId) < 0);
+    const { out, inn } = buildWinGraph(graph.teams, before, opts);
+    const earlier = findHamiltonianCycle(out, inn, search);
+    if (earlier.kind !== 'found') return order;
+    order = earlier.order;
+  }
+}
+
+type Kickoffs = ReadonlyMap<string, Pick<Game, 'scheduledAt'>>;
+
+/**
+ * Order two games by kickoff, then id (the data has no final whistle times). Kickoffs compare as
+ * instants: nflverse writes them with Eastern offsets, live updates in UTC.
+ */
+function comparePlayed(games: Kickoffs, a: string, b: string): number {
+  const at = (id: string) => Date.parse(games.get(id)?.scheduledAt ?? '') || 0;
+  return at(a) - at(b) || (a < b ? -1 : a > b ? 1 : 0);
+}
+
+/**
  * The game that closed a circle: among the circle's links, the one whose first supporting win
  * came last, so the circle first existed once it was played. Kickoff ties break by game id.
  */
 export function closingGame(
   graph: Pick<WinGraph, 'edges'>,
   order: readonly number[],
-  games: ReadonlyMap<string, Pick<Game, 'scheduledAt'>>,
+  games: Kickoffs,
 ): WinEdge | null {
   const n = order.length;
   if (n < 2) return null;
   const linkOf = new Map<number, number>(); // winner * 64 + loser -> link index
   for (let i = 0; i < n; i++) linkOf.set(order[i]! * 64 + order[(i + 1) % n]!, i);
-  const key = (e: WinEdge) => `${games.get(e.gameId)?.scheduledAt ?? ''}|${e.gameId}`;
+  const compare = (a: WinEdge, b: WinEdge) => comparePlayed(games, a.gameId, b.gameId);
   const first: (WinEdge | undefined)[] = new Array(n);
   for (const e of graph.edges) {
     const i = linkOf.get(e.winner * 64 + e.loser);
     if (i === undefined) continue;
     const seen = first[i];
-    if (!seen || key(e) < key(seen)) first[i] = e;
+    if (!seen || compare(e, seen) < 0) first[i] = e;
   }
   let closing: WinEdge | null = null;
   for (const e of first) {
     if (!e) return null; // not a circle in this graph
-    if (!closing || key(e) > key(closing)) closing = e;
+    if (!closing || compare(e, closing) > 0) closing = e;
   }
   return closing;
 }
