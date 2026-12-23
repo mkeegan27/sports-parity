@@ -1,6 +1,6 @@
 /**
- * The site's Worker. Static files are served by Cloudflare directly; only `/data/*` reaches
- * this code, so the current season can carry live results. A cron every five minutes runs the
+ * The site's Worker. Static files are served by Cloudflare directly. This code gets `/data/*`,
+ * so the current season can carry live results, and whatever matches no file: the app's own routes. A cron every five minutes runs the
  * ingest, which checks ESPN only when a game is on or a periodic sweep is due.
  */
 import '@sports-parity/core/english-errors';
@@ -8,6 +8,7 @@ import type { Env, WaitUntil } from './env';
 import { runIngest } from './ingest';
 import { LIVE_LEAGUES } from './leagues';
 import { serveData } from './serve';
+import { serveSite } from './site';
 
 const fetchText = async (url: string) => {
   const res = await fetch(url, { headers: { accept: 'application/json' } });
@@ -17,7 +18,8 @@ const fetchText = async (url: string) => {
 
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
-    return serveData(request, env);
+    const { pathname } = new URL(request.url);
+    return pathname.startsWith('/data/') ? serveData(request, env) : serveSite(request, env);
   },
 
   scheduled(controller: { scheduledTime: number }, env: Env, ctx: WaitUntil): void {

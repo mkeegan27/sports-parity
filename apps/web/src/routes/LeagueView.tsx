@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ago, LiveLine } from '../components/LiveLine';
+import { LoadError } from '../components/LoadError';
 import { PathBanner } from '../components/PathBanner';
 import { Scrubber } from '../components/Scrubber';
 import { TeamSheet } from '../components/TeamSheet';
@@ -304,6 +305,11 @@ export function LeagueView() {
     : ready && snapshot
       ? describeStatus(snapshot, ready.data.teams, ready.analysis.closedAt, gamesAway[shown])
       : null;
+  const missingSeason =
+    index.state === 'ready' && season && !index.value.some((s) => s.season === season)
+      ? season
+      : undefined;
+  const failed = [index, loaded].filter((l) => l.state === 'error');
   const openIndex =
     ready && openTeam ? ready.data.teams.findIndex((t) => t.franchiseId === openTeam) : -1;
   const openRecord = (() => {
@@ -424,11 +430,15 @@ export function LeagueView() {
         ) : (
           // The same box the status arrives in, so the page doesn't shift down when it does.
           <section className={styles.banner} aria-live="polite">
-            <p className={styles.detail}>
-              {loaded.state === 'error' || index.state === 'error'
-                ? 'Could not load season data.'
-                : 'Loading…'}
-            </p>
+            {missingSeason || failed.length > 0 ? (
+              <LoadError
+                leagueId={league.id}
+                missingSeason={missingSeason}
+                onRetry={() => failed.forEach((l) => l.retry())}
+              />
+            ) : (
+              <p className={styles.detail}>Loading…</p>
+            )}
           </section>
         )}
       </header>

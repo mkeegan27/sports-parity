@@ -1,0 +1,7 @@
+# The app's own routes get the page straight from Cloudflare's static files, which are free. Any
+# address not listed here still works, through a Worker request (apps/ingest/src/site.ts).
+# src/data/leagues.test.ts checks that every league is here.
+/nfl / 200
+/nfl/* / 200
+/pll / 200
+/pll/* / 200
