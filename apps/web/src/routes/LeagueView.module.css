@@ -164,7 +164,7 @@
   color: var(--color-accent);
 }
 
-/* The status as a lower third: a tag, the line, and the freshness label. */
+/* The status as a lower third: where things stand, the line, and the freshness label. */
 .banner {
   display: flex;
   flex-wrap: wrap;
@@ -173,31 +173,43 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   --tag: var(--color-text);
-  --tag-ink: var(--color-bg);
 }
 
 .banner[data-tone='blocked'] {
   --tag: var(--color-live);
-  --tag-ink: #fff;
 }
 
 .banner[data-tone='complete'] {
   --tag: var(--color-accent);
-  --tag-ink: var(--color-accent-ink);
 }
 
+/* Plain colored text: a filled, clipped tag looks like the page's buttons. */
 .headline {
   display: flex;
   align-items: center;
+  gap: 10px;
   margin: 0;
-  padding: 10px 24px 10px 14px;
-  background: var(--tag);
-  color: var(--tag-ink);
+  padding: 10px 10px 10px 14px;
+  color: var(--tag);
   font-weight: 800;
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+/* The ring itself, small: open until the circle is complete. */
+.headline::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+.banner[data-tone='complete'] .headline::before {
+  border-color: currentColor;
 }
 
 .detail {
