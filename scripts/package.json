@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Backfill, benchmarks and fixture generation (Node).",
+  "description": "Season data downloads, the size budget and the live-site check (Node).",
   "dependencies": {
     "@sports-parity/adapters": "workspace:*",
     "@sports-parity/core": "workspace:*"
