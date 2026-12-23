@@ -10,3 +10,4 @@ export * from './analysis';
 export * from './graph/segments';
 export * from './updates';
 export * from './graph/fastestPath';
+export * from './gamesAway';

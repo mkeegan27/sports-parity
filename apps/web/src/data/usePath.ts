@@ -32,7 +32,7 @@ export function usePath(data: SeasonData | null, gameTypes: readonly GameType[])
       else setState((s) => (s?.data === data ? { ...s, ways: r.ways, complete: r.complete } : s));
     };
     w.addEventListener('message', onReply);
-    const req: PathRequest = { id, season: data, gameTypes: [...gameTypes] };
+    const req: PathRequest = { kind: 'path', id, season: data, gameTypes: [...gameTypes] };
     w.postMessage(req);
     return () => w.removeEventListener('message', onReply);
   }, [data, gameTypes]);

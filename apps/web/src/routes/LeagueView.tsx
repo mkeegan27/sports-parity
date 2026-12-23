@@ -16,6 +16,7 @@ import { Scrubber } from '../components/Scrubber';
 import { TeamSheet } from '../components/TeamSheet';
 import { describeStatus } from '../data/status';
 import { closedAtEstimate, hasSeen, markSeen, withinReplayWindow } from '../data/replay';
+import { useGamesAway } from '../data/useGamesAway';
 import { useLatest } from '../data/useLatest';
 import { useMedia } from '../data/useMedia';
 import { usePath } from '../data/usePath';
@@ -85,6 +86,7 @@ export function LeagueView() {
 
   const ready = loaded.state === 'ready' ? loaded.value : null;
   const periods = useMemo(() => ready?.analysis.periods ?? [], [ready]);
+  const gamesAway = useGamesAway(ready, gameTypes);
   const gamesById = useMemo(
     () => new Map((ready?.data.games ?? []).map((g) => [g.id, g])),
     [ready],
@@ -308,7 +310,7 @@ export function LeagueView() {
         tone: 'progress' as const,
       }
     : ready && snapshot
-      ? describeStatus(snapshot, ready.data.teams, ready.analysis.closedAt)
+      ? describeStatus(snapshot, ready.data.teams, ready.analysis.closedAt, gamesAway[shown])
       : null;
   const openIndex =
     ready && openTeam ? ready.data.teams.findIndex((t) => t.franchiseId === openTeam) : -1;

@@ -1,19 +1,35 @@
 import {
-  buildWinGraph,
   equallyFastWays,
   fastestPath,
+  gamesAwayByPeriod,
+  pathInputs,
   type FastestPath,
+  type GamesAway,
   type GameType,
   type NeededResult,
-  type PendingGame,
   type SeasonData,
 } from '@sports-parity/core';
 
-/** The question the path worker answers for one season's data. */
+/** The fastest path from here, for one season's data. */
 export interface PathRequest {
+  kind: 'path';
   id: number;
   season: SeasonData;
   gameTypes: GameType[];
+}
+
+/** Games away at the end of each of these periods. */
+export interface AwayRequest {
+  kind: 'away';
+  season: SeasonData;
+  gameTypes: GameType[];
+  periodIndexes: number[];
+}
+
+/** One period's answer; `index` is its place in the request's `periodIndexes`. */
+export interface AwayReply {
+  index: number;
+  away: GamesAway;
 }
 
 export type PathReply =
@@ -22,26 +38,6 @@ export type PathReply =
 
 /** Most results the banner lists other ways for; beyond this it just gives the count. */
 export const WAYS_UP_TO = 3;
-
-/**
- * Played wins and still-open games for a season, in the shape the search takes. Games in
- * progress count as open: until the final, either team can win.
- */
-export function pathInputs(season: SeasonData, gameTypes: readonly GameType[]) {
-  const teams = season.teams.map((t) => t.franchiseId);
-  const index = new Map(teams.map((t, i) => [t, i]));
-  const types = new Set(gameTypes);
-  const fixed = buildWinGraph(teams, season.games, { gameTypes }).out;
-  const pending: PendingGame[] = [];
-  for (const g of season.games) {
-    if (!types.has(g.gameType) || g.status === 'final' || g.status === 'cancelled') continue;
-    const home = index.get(g.home);
-    const away = index.get(g.away);
-    if (home === undefined || away === undefined) continue;
-    pending.push({ gameId: g.id, home, away, periodIndex: g.period.index });
-  }
-  return { n: teams.length, fixed, pending };
-}
 
 /** Run the search, reporting the best path first and the other ways after. */
 export function answer(req: PathRequest, post: (reply: PathReply) => void): void {
@@ -53,4 +49,12 @@ export function answer(req: PathRequest, post: (reply: PathReply) => void): void
   if (!path || path.needed.length === 0 || path.needed.length > WAYS_UP_TO) return;
   const { ways, complete } = equallyFastWays(n, fixed, pending, path);
   post({ id: req.id, kind: 'ways', ways, complete, ms: performance.now() - t1 });
+}
+
+/** Work out games away period by period, reporting each as it's known. */
+export function answerAway(req: AwayRequest, post: (reply: AwayReply) => void): void {
+  let index = 0;
+  for (const away of gamesAwayByPeriod(req.season, req.gameTypes, req.periodIndexes)) {
+    post({ index: index++, away });
+  }
 }
