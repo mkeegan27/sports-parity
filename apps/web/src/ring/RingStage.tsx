@@ -1,5 +1,6 @@
 import type { Game, SeasonTeam, Snapshot } from '@sports-parity/core';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router';
 import { useMedia } from '../data/useMedia';
 import type { Theme } from '../theme/tokens';
 import type { FrameInfo, RingRenderer } from './RingRenderer';
@@ -29,6 +30,8 @@ interface Props {
   onOpenTeam: (team: number) => void;
   /** The game that closed the circle, on weeks where it is closed. */
   closing?: ClosingLink | null;
+  /** Where "Prove it" leads; it's the main action once the circle is complete. */
+  provePath?: string | null;
   /** Change this to play the closing moment (stepping forward into the closing week). */
   celebrate?: number;
   /** When the circle closed, for a replay after the fact ("9 h ago"); shown in the caption. */
@@ -138,6 +141,7 @@ export function RingStage({
   label,
   selected,
   marked = NONE,
+  provePath = null,
   onOpenTeam,
   closing = null,
   celebrate = 0,
@@ -688,12 +692,22 @@ export function RingStage({
         <div className={styles.circleControls}>
           {closing && (
             <button type="button" className={styles.replay} onClick={playMoment}>
-              <span aria-hidden="true">↻</span> Replay closing
+              <span aria-hidden="true">↻</span>{' '}
+              <span className={styles.replayText}>Replay closing</span>
             </button>
           )}
-          <button type="button" className={styles.follow} onClick={followChain}>
+          <button
+            type="button"
+            className={provePath ? styles.replay : styles.follow}
+            onClick={followChain}
+          >
             {closed ? 'Follow the circle' : 'Follow the chain'} <span aria-hidden="true">↓</span>
           </button>
+          {provePath && (
+            <Link className={`${styles.follow} ${styles.prove}`} to={provePath}>
+              Prove it
+            </Link>
+          )}
         </div>
       ) : (
         <>

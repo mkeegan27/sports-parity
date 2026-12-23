@@ -202,6 +202,43 @@
   clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
 }
 
+/* What a complete circle is for: bigger than its neighbors, with one glint as it appears. */
+.prove {
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding-left: 26px;
+  padding-right: 36px;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.prove::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  animation: glint 900ms 500ms ease-in-out;
+}
+
+@keyframes glint {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prove::after {
+    animation: none;
+  }
+}
+
 .drift {
   top: 12px;
   right: 12px;
@@ -337,5 +374,33 @@
 
   .follow {
     padding-right: 20px;
+  }
+
+  .prove {
+    padding: 0 28px 0 18px;
+    font-size: 16px;
+  }
+}
+
+/* Three actions on a phone: the replay keeps its icon, and its name for screen readers. */
+@media (max-width: 599px) {
+  .circleControls:has(.prove) .replayText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The narrowest phones. */
+@media (max-width: 359px) {
+  .circleControls:has(.prove) > * {
+    padding-left: 10px;
+    letter-spacing: 0;
+  }
+
+  .circleControls:has(.prove) > .replay {
+    padding-right: 10px;
   }
 }

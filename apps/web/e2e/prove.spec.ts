@@ -33,6 +33,43 @@ test('changing teams changes the proof and the link', async ({ page }) => {
   await expect(page).toHaveURL(/\/prove\/mia\/buf$/);
 });
 
+test('turning the claim around settles with everything in place', async ({ page }) => {
+  await page.goto(`${SEASON}/prove/mia/sf`);
+  await expect(proof(page).first()).toContainText('Dolphins');
+  // Turned back mid-flight, it carries on from where it is.
+  await page.getByRole('button', { name: 'Prove the opposite' }).click();
+  await expect(page).toHaveURL(/\/prove\/sf\/mia$/);
+  await page.getByRole('button', { name: 'Prove the opposite' }).click();
+  await expect(page).toHaveURL(/\/prove\/mia\/sf$/);
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+    )
+    .toBe(0);
+  await expect(page.locator('[data-chain]')).toHaveCount(1);
+  await expect(proof(page).first()).toContainText('Dolphins');
+  const [better, worse] = await Promise.all(
+    ['Better team', 'Worse team'].map((name) => page.getByLabel(name).boundingBox()),
+  );
+  expect(better!.y).toBeLessThan(worse!.y);
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`random teams come with a proof (motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto(`${SEASON}/prove/mia/sf`);
+    await page.getByRole('button', { name: 'Random teams' }).click();
+    await expect(page).not.toHaveURL(/\/prove\/mia\/sf$/);
+    // The page follows the address a moment later, so this asks until the two agree.
+    await expect(async () => {
+      const better = await page.getByLabel('Better team').locator('option:checked').textContent();
+      const first = (await proof(page).first().textContent())!;
+      expect(page.url()).not.toContain('/prove/mia/sf');
+      expect(better!.endsWith(first.split(' beat ')[0]!)).toBe(true);
+    }).toPass();
+  });
+}
+
 test('an unbeaten team can’t be proven worse', async ({ page }) => {
   await page.goto('/nfl/2007/prove/mia/ne');
   await expect(page.getByText('Nobody beat the Patriots.')).toBeVisible();

@@ -70,3 +70,45 @@ export function shareText(
   const chain = [from, ...proof.map((e) => e.loser)].map((i) => teams[i]!.nickname);
   return `${claim} Proof: ${chain.join(' beat ')}.`;
 }
+
+/** A team's name spinning into place: the names that pass, first to last, and for how long. */
+export interface Reel {
+  names: string[];
+  ms: number;
+}
+
+/** A reel that starts on one team, passes `count` others at random and stops on another team. */
+export function makeReel(
+  teams: readonly SeasonTeam[],
+  start: number,
+  stop: number,
+  count: number,
+  ms: number,
+  random: () => number = Math.random,
+): Reel {
+  const others = teams.flatMap((t, i) => (i === start || i === stop ? [] : [t.nickname]));
+  const passing: string[] = [];
+  for (let i = 0; i < count && others.length > 0; i++) {
+    // Never the same name twice in a row, which would read as a stall.
+    const choices = others.length > 1 ? others.filter((name) => name !== passing.at(-1)) : others;
+    passing.push(choices[Math.floor(random() * choices.length)]!);
+  }
+  return { names: [teams[start]!.nickname, ...passing, teams[stop]!.nickname], ms };
+}
+
+/** Two teams at random with a proof between them, other than the pair on show. */
+export function randomClaim(
+  graph: WinGraph,
+  games: Games,
+  current: { from: number; to: number },
+  random: () => number = Math.random,
+): { from: number; to: number } | null {
+  const n = graph.teams.length;
+  const pairs = Array.from({ length: n * n }, (_, k) => ({ from: Math.floor(k / n), to: k % n }));
+  while (pairs.length > 0) {
+    const [pair] = pairs.splice(Math.floor(random() * pairs.length), 1);
+    if (pair!.from === current.from && pair!.to === current.to) continue;
+    if (proveBetter(graph, games, pair!.from, pair!.to)) return pair!;
+  }
+  return null;
+}

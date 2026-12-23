@@ -39,6 +39,7 @@
 }
 
 .main {
+  position: relative;
   display: grid;
   gap: 40px;
   margin-top: 32px;
@@ -49,9 +50,19 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(42px, 12vw, 76px);
-  line-height: 1.12;
-  text-wrap: balance;
+  /* Sized so the longest name fits its line. */
+  font-size: clamp(30px, 10.6vw, 76px);
+  line-height: 1.16;
+}
+
+/* Each name ends a line, so a new one never pushes the other words around. */
+.line {
+  display: block;
+}
+
+/* A block, so it can be moved. */
+.end {
+  display: inline-block;
 }
 
 .pickerWord {
@@ -60,13 +71,37 @@
 
 .picker {
   position: relative;
+  transform-origin: 0 50%;
   display: inline-block;
   border-bottom: 3px solid var(--color-accent);
   line-height: 1.1;
 }
 
+.word {
+  display: inline-block;
+}
+
+/* A slot machine's window: names passing through show only at the height of one. */
+.window {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 -100vw 0 0);
+  pointer-events: none;
+}
+
+.strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
+.strip > span {
+  display: block;
+}
+
 /* A chevron says the word can be changed. */
-.picker::after {
+.word::after {
   content: '';
   display: inline-block;
   width: 0.2em;
@@ -102,6 +137,10 @@
   font-weight: 600;
   font-size: 20px;
   line-height: 1.35;
+}
+
+.claimSide .actions {
+  margin-top: 24px;
 }
 
 .actions {
@@ -151,6 +190,13 @@
   line-height: 1.45;
 }
 
+/* A result shows once the reels have stopped. */
+.verdictText {
+  display: inline-block;
+  animation: appear 240ms ease-out both;
+  animation-delay: var(--wait);
+}
+
 /* The proof: each team over the one it beat, joined by a line that draws downward. */
 .chain {
   --disc: 52px;
@@ -163,7 +209,7 @@
 .step {
   position: relative;
   animation: appear 240ms ease-out both;
-  animation-delay: calc(var(--i) * var(--step));
+  animation-delay: calc(var(--wait) + var(--i) * var(--step));
 }
 
 .step:not(:last-child)::before {
@@ -176,10 +222,43 @@
   background: var(--color-accent);
   transform-origin: top;
   animation: draw var(--step) linear both;
-  animation-delay: calc(var(--i) * var(--step) + 60ms);
+  animation-delay: calc(var(--wait) + var(--i) * var(--step) + 60ms);
+}
+
+/* Teams are on their way to new places: the lines and scores between them follow. */
+.chain[data-enter='fill'] {
+  --step: 90ms;
+}
+
+.chain[data-enter='fill'] .step {
+  animation: none;
+}
+
+.chain[data-enter='fill'] .step::before,
+.chain[data-enter='fill'] .win {
+  animation-delay: calc(480ms + var(--i) * var(--step));
+}
+
+.chain[data-enter='fill'] .win {
+  animation: appear 240ms ease-out both;
+  animation-delay: calc(480ms + var(--i) * var(--step));
+}
+
+/* The chain that was here, fading out under the new one. */
+.chain[data-leaving] {
+  position: absolute;
+  pointer-events: none;
+}
+
+.chain[data-leaving] *,
+.chain[data-leaving] *::before {
+  animation: none;
 }
 
 .team {
+  position: relative;
+  z-index: 1;
+  transform-origin: calc(var(--disc) / 2) 50%;
   display: grid;
   grid-template-columns: var(--disc) auto 1fr;
   align-items: center;
@@ -251,6 +330,11 @@
     margin-top: 72px;
   }
 
+  /* The same fit, in the column beside the chain. */
+  .claim {
+    font-size: min(76px, (100vw - 484px) / 8.6);
+  }
+
   .chain {
     grid-column: 2;
     grid-row: 1 / span 2;
@@ -258,6 +342,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .verdictText,
   .step,
   .step::before {
     animation: none;
