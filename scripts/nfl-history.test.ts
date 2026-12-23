@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   analyzeSeason,
+  closingGame,
   gamesAwayByPeriod,
   isValidCircle,
   NFL,
@@ -55,6 +56,37 @@ const CLOSED_WEEK: Record<number, number | null> = {
   2025: 8,
 };
 
+/**
+ * The game that closed it. Checked against every order the games sharing the deciding kickoff could
+ * have finished in: only 1999 (or 1999_10_SF_NO) and 2011 (or 2011_15_GB_KC) depend on that order.
+ */
+const CLOSING_GAME: Record<number, string> = {
+  1999: '1999_10_CLE_PIT',
+  2000: '2000_13_KC_SD',
+  2001: '2001_17_DAL_DET',
+  2002: '2002_09_NYJ_SD',
+  2003: '2003_11_KC_CIN',
+  2004: '2004_15_NE_MIA',
+  2005: '2005_15_SD_IND',
+  2006: '2006_11_IND_DAL',
+  2009: '2009_16_NYJ_IND',
+  2010: '2010_10_DET_BUF',
+  2011: '2011_15_TEN_IND',
+  2012: '2012_10_HOU_CHI',
+  2013: '2013_12_DEN_NE',
+  2014: '2014_12_KC_OAK',
+  2015: '2015_16_CAR_ATL',
+  2016: '2016_16_SD_CLE',
+  2018: '2018_09_LA_NO',
+  2019: '2019_13_NYJ_CIN',
+  2020: '2020_15_NYJ_LA',
+  2021: '2021_13_MIN_DET',
+  2022: '2022_10_WAS_PHI',
+  2023: '2023_08_HOU_CAR',
+  2024: '2024_11_KC_BUF',
+  2025: '2025_08_NYJ_CIN',
+};
+
 describe.skipIf(!existsSync(join(dataDir, '1999.json')))(
   'NFL history (1999–2025)',
   { timeout: 30_000 },
@@ -93,6 +125,13 @@ describe.skipIf(!existsSync(join(dataDir, '1999.json')))(
       const indexes = analyze(2025).periods.map((p) => p.periodIndex);
       const away = [...gamesAwayByPeriod(load(2025), NFL.defaultGameTypes, indexes)];
       expect(away.slice(0, 8)).toEqual([20, 18, 16, 8, 3, 3, 1, 0]);
+    });
+
+    it.each(Object.entries(CLOSING_GAME))('%s: closed by %s', (season, gameId) => {
+      const { periods, closedAt } = analyze(Number(season));
+      const p = periods.find((x) => x.periodIndex === closedAt?.periodIndex)!;
+      const games = new Map(load(Number(season)).games.map((g) => [g.id, g]));
+      expect(closingGame(p.graph, p.order, games)?.gameId).toBe(gameId);
     });
 
     it('every season without an unbeaten or winless team formed a circle', () => {

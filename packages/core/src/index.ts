@@ -6,6 +6,7 @@ export * from './graph/bitset';
 export * from './graph/winGraph';
 export * from './graph/hamiltonian';
 export * from './graph/scc';
+export * from './graph/proof';
 export * from './analysis';
 export * from './graph/segments';
 export * from './updates';

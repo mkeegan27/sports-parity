@@ -2,18 +2,16 @@ import {
   analyzeSeason,
   closingGame,
   NFL,
-  PLL,
-  type GameType,
-  type LeagueConfig,
   type SeasonData,
   type Snapshot,
 } from '@sports-parity/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ago, LiveLine } from '../components/LiveLine';
 import { PathBanner } from '../components/PathBanner';
 import { Scrubber } from '../components/Scrubber';
 import { TeamSheet } from '../components/TeamSheet';
+import { countedGameTypes, LEAGUES } from '../data/leagues';
 import { describeStatus } from '../data/status';
 import { closedAtEstimate, hasSeen, markSeen, withinReplayWindow } from '../data/replay';
 import { useGamesAway } from '../data/useGamesAway';
@@ -26,7 +24,6 @@ import { PresentationControls, usePresentation } from './Presentation';
 import { darkTheme } from '../theme/tokens';
 import styles from './LeagueView.module.css';
 
-const LEAGUES: Record<string, LeagueConfig> = { nfl: NFL, pll: PLL };
 /** The one-line pitch under the wordmark; the page's meta description says the same. */
 const TAGLINE =
   'Finds a chain of wins linking every team in a league, updated live from real scores.';
@@ -52,12 +49,7 @@ export function LeagueView() {
   // Optional game types switched on with the page toggles (round 14 #2), kept in the URL.
   const [searchParams, setSearchParams] = useSearchParams();
   const included = searchParams.get('include') ?? '';
-  const gameTypes = useMemo<GameType[]>(() => {
-    const base = (league ?? NFL).defaultGameTypes;
-    const allowed = new Set((league?.optionalGameTypes ?? []).map((o) => o.type));
-    const extra = included.split(',').filter((t): t is GameType => allowed.has(t as GameType));
-    return [...base, ...extra];
-  }, [league, included]);
+  const gameTypes = useMemo(() => countedGameTypes(league ?? NFL, included), [league, included]);
   const search = included ? `?include=${included}` : '';
   const index = useSeasonIndex(league?.id ?? 'nfl');
   const navigate = useNavigate();
@@ -393,6 +385,12 @@ export function LeagueView() {
             <section className={styles.banner} data-tone={status.tone} aria-live="polite">
               <p className={styles.headline}>{status.headline}</p>
               <p className={styles.detail}>{status.detail}</p>
+              {snapshot && (
+                <Link className={styles.prove} to={`/${league.id}/${season}/prove${search}`}>
+                  Prove it
+                  <span className={styles.proveHint}>: one team is better than another</span>
+                </Link>
+              )}
               {liveSeason && <LiveLine latest={latest} className={styles.fresh} />}
             </section>
             {league.optionalGameTypes && (
