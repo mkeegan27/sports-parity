@@ -16,7 +16,7 @@ export function coinFlipMedian({ seasons, closedBy }: CoinFlips): number | null 
   return i < 0 ? null : i + 1;
 }
 
-export interface LifetimeStats {
+export interface AllTimeStats {
   /** Seasons that closed or ran out of games; one still being played has no answer yet. */
   settled: number;
   closed: ClosedSeason[];
@@ -34,7 +34,7 @@ export interface LifetimeStats {
   usualHoldouts: { nickname: string; seasons: string[] }[];
 }
 
-export function lifetimeStats(seasons: readonly SeasonHistory[]): LifetimeStats {
+export function allTimeStats(seasons: readonly SeasonHistory[]): AllTimeStats {
   const closed = seasons.filter(isClosed);
   const never = seasons.filter((s) => s.outcome === 'never');
   const steps = closed.map((s) => s.closed.step);
@@ -66,7 +66,7 @@ export function lifetimeStats(seasons: readonly SeasonHistory[]): LifetimeStats 
 }
 
 /** Share of settled seasons closed by the end of each step, from step 1. */
-export function closedShare(stats: LifetimeStats, steps: number): number[] {
+export function closedShare(stats: AllTimeStats, steps: number): number[] {
   return Array.from(
     { length: steps },
     (_, i) => stats.closed.filter((s) => s.closed.step <= i + 1).length / (stats.settled || 1),
