@@ -1,5 +1,5 @@
-/* The week scrubber, broadcast style: square controls and a segmented track with one block per
-   week. The range input stays native for keyboard and screen readers; only its look changes. */
+/* The week scrubber, broadcast style: square controls and a chart of games away with one bar
+   per week. A native range input lies over the chart, invisible apart from its focus ring. */
 .bar {
   display: flex;
   align-items: center;
@@ -34,78 +34,206 @@
   font-size: 15px;
 }
 
-.range {
-  --gap: 3px;
+.strip {
+  position: relative;
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 56px;
   margin: 0 4px;
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
+}
+
+/* A week's column. The bar stands on a baseline that runs the whole season. */
+.week {
+  --ink: var(--color-text-muted);
+  position: relative;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.week[data-at='ahead'] {
+  --ink: color-mix(in srgb, var(--color-text-muted) 45%, var(--color-bg));
+}
+
+.week[data-at='current'] {
+  --ink: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.week[data-hovered]:not([data-at='current']) {
+  background: var(--color-surface-raised);
+}
+
+.fill {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 0;
+  /* One game away still has to be visible next to a week that was thirty away. */
+  height: max(3px, var(--height, 14px));
+  background: var(--ink);
+  transition: height 300ms ease-out;
+}
+
+/* Closed: the bars have reached zero, and a ring marks the week they did. */
+.week[data-kind='closed'] .fill,
+.week[data-kind='impossible'] .fill,
+.week[data-kind='unknown'] .fill {
+  height: 0;
+}
+
+.week[data-kind='closing'] .fill {
+  left: 50%;
+  right: auto;
+  bottom: 4px;
+  width: min(12px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--color-ring);
+  border-radius: 50%;
+  background: transparent;
+  transform: translateX(-50%);
+}
+
+.week[data-kind='closing'],
+.week[data-kind='closed'] {
+  border-bottom-color: var(--color-ring);
+}
+
+/* No circle can form any more: the baseline turns red. */
+.week[data-kind='impossible'] {
+  border-bottom: 2px solid var(--color-loss);
+}
+
+/* No answer for this week: a dashed baseline, not a zero. */
+.week[data-kind='unknown'] {
+  border-bottom: 2px dashed var(--color-text-muted);
+}
+
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   appearance: none;
   background: transparent;
   cursor: pointer;
 }
 
-/* Weeks before the current one lit, the rest dark, split into blocks by gaps the color of the
-   page. The current week is the handle. */
 .range::-webkit-slider-runnable-track {
-  height: 14px;
-  background:
-    repeating-linear-gradient(
-      to right,
-      transparent 0 calc(100% / var(--weeks) - var(--gap)),
-      var(--color-bg) calc(100% / var(--weeks) - var(--gap)) calc(100% / var(--weeks))
-    ),
-    linear-gradient(
-      to right,
-      var(--color-text-muted) 0 var(--played),
-      var(--color-surface-raised) var(--played)
-    );
+  height: 100%;
+  background: transparent;
 }
 
 .range::-moz-range-track {
-  height: 14px;
-  background:
-    repeating-linear-gradient(
-      to right,
-      transparent 0 calc(100% / var(--weeks) - var(--gap)),
-      var(--color-bg) calc(100% / var(--weeks) - var(--gap)) calc(100% / var(--weeks))
-    ),
-    linear-gradient(
-      to right,
-      var(--color-text-muted) 0 var(--played),
-      var(--color-surface-raised) var(--played)
-    );
+  height: 100%;
+  background: transparent;
 }
 
-/* One block wide, with the same gap on its right as every block. */
 .range::-webkit-slider-thumb {
   appearance: none;
-  box-sizing: border-box;
   width: var(--block);
-  height: 22px;
-  margin-top: -4px;
+  height: 100%;
   border: 0;
-  border-right: var(--gap) solid var(--color-bg);
-  background: var(--color-accent);
+  background: transparent;
 }
 
 .range::-moz-range-thumb {
-  box-sizing: border-box;
   width: var(--block);
-  height: 22px;
+  height: 100%;
   border: 0;
-  border-right: var(--gap) solid var(--color-bg);
   border-radius: 0;
-  background: var(--color-accent);
+  background: transparent;
+}
+
+/* The week under the mouse. Everything it says is also said for the current week in the label. */
+.tip {
+  position: absolute;
+  left: clamp(60px, var(--at), calc(100% - 60px));
+  bottom: calc(100% + 6px);
+  display: grid;
+  justify-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tip strong {
+  color: var(--color-text);
+  font-size: 14px;
 }
 
 .label {
   flex: none;
-  min-width: 9ch;
+  min-width: 13ch;
   text-align: right;
   font-weight: 800;
   font-size: 13px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-text);
+}
+
+/* Keeps its line while empty, so the bar doesn't change height when the values arrive. */
+.away {
+  display: block;
+  min-height: 1.3em;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* Phones: the season gets the full width, above the controls. */
+@media (max-width: 599px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  .strip {
+    order: -1;
+    flex-basis: 100%;
+    height: 44px;
+    margin: 0;
+  }
+
+  .label {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+
+/* Forced colors drop backgrounds, which is all the bars are. */
+@media (forced-colors: active) {
+  .fill {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .week[data-at='current'] .fill {
+    background: Highlight;
+  }
+
+  .week[data-kind='closing'] .fill {
+    border-color: CanvasText;
+    background: transparent;
+  }
 }

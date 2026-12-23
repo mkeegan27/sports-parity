@@ -500,6 +500,7 @@ export function LeagueView() {
           )}
           <Scrubber
             labels={periods.map((p) => p.periodLabel)}
+            gamesAway={gamesAway}
             index={shown}
             playing={isPlaying}
             onChange={(i) => {
