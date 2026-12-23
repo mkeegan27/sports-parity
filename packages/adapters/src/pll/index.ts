@@ -20,6 +20,8 @@ export { buildPllEarlySeason, parsePllEarlyCsv, type PllEarlyGame } from './earl
  *
  * - Franchises are the teams with a real schedule (5+ games). All-Star sides (EAST, WEST, IZZY,
  *   ...) play one or two games and are dropped, along with their games.
+ * - The season ends in the fall. Games after a long break from August on are another event (ESPN
+ *   files December 2026's international tournament under the PLL) and are dropped first.
  * - Games are grouped into weekends: a new period starts after a gap of more than 3 days.
  * - Weekends before May are the Championship Series (`tournament`).
  * - Once a season has ended in a single-game final (August or later), its last three weekends
@@ -38,6 +40,8 @@ export const pllFranchiseId = (abbr: string) => FRANCHISE_OF[abbr] ?? abbr;
 const MIN_GAMES = 5;
 const PLAYOFF_WEEKENDS = 3;
 const STALE_MS = 7 * 86_400_000;
+/** A break this long after the summer means the season is over. */
+const OFFSEASON_MS = 45 * 86_400_000;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -69,13 +73,19 @@ function teamInfo(json: unknown): Map<string, Omit<SeasonTeam, 'groups'>> {
 
 /** Build one PLL season from ESPN's season scoreboard payload. */
 export function buildPllSeason(json: unknown, season: number, generatedAt: string): SeasonData {
-  const all = parseEspnScoreboard(json, pllFranchiseId);
+  const listed = parseEspnScoreboard(json, pllFranchiseId).sort(
+    (a, b) => Date.parse(a.update.scheduledAt) - Date.parse(b.update.scheduledAt),
+  );
+  const over = listed.findIndex((g, i) => {
+    const before = listed[i - 1] ? new Date(listed[i - 1]!.update.scheduledAt) : null;
+    if (!before || before.getUTCMonth() < 7) return false;
+    return Date.parse(g.update.scheduledAt) - before.getTime() > OFFSEASON_MS;
+  });
+  const all = over < 0 ? listed : listed.slice(0, over);
   const count = new Map<string, number>();
   for (const g of all) for (const t of [g.home, g.away]) count.set(t, (count.get(t) ?? 0) + 1);
   const franchises = new Set([...count].filter(([, n]) => n >= MIN_GAMES).map(([t]) => t));
-  const games = all
-    .filter((g) => franchises.has(g.home) && franchises.has(g.away))
-    .sort((a, b) => Date.parse(a.update.scheduledAt) - Date.parse(b.update.scheduledAt));
+  const games = all.filter((g) => franchises.has(g.home) && franchises.has(g.away));
 
   const weekends = groupWeekends(games, (g) => g.update.scheduledAt);
 
