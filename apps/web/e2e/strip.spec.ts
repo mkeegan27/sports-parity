@@ -5,11 +5,11 @@ const WEEKS = 18;
 test('clicking the season strip goes to the week under the pointer', async ({ page }) => {
   await openRing(page);
   const strip = page.getByRole('slider', { name: 'Week' });
+  // Clicked by position: locator.click() first waits out many frames, and a frame takes a tenth
+  // of a second or more where there's no GPU. The strip stays put, so one measurement will do.
+  const box = (await strip.boundingBox())!;
   for (const week of [3, 12, 1, WEEKS]) {
-    const box = (await strip.boundingBox())!;
-    await strip.click({
-      position: { x: (box.width * (week - 0.5)) / WEEKS, y: box.height / 2 },
-    });
+    await page.mouse.click(box.x + (box.width * (week - 0.5)) / WEEKS, box.y + box.height / 2);
     await expect(strip).toHaveValue(String(week - 1));
     await expect(page).toHaveURL(new RegExp(`/week-${week}$`));
   }
